@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrafficIQ — Smart Traffic Prediction System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+:root{--cyan:#00e5ff;--blue:#1e88e5;--green:#00e676;--orange:#ff9100;--red:#ff5252;--bg:#0a0e17;--card:rgba(255,255,255,.04);}
+html{scroll-behavior:smooth;}
+body{
+  background-color:#0a0e17;
+  color:#fff;
+  overflow-x:hidden;
+  position:relative;
+}
+body::before{
+  content:'';
+  position:fixed;
+  top:0;left:0;right:0;bottom:0;
+  background:linear-gradient(rgba(10,14,23,.88),rgba(10,14,23,.88)),
+             url('https://images.unsplash.com/photo-1494522855154-9297ac14b55f?w=1600');
+  background-size:cover;
+  background-position:center;
+  z-index:0;
+  pointer-events:none;
+}
+nav,.hero,.section,.how-section,.tech-section,.roles-section,.cta-section,footer{position:relative;z-index:1;}
+::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-thumb{background:rgba(0,229,255,.4);border-radius:3px;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;width:100%;z-index:1000;padding:18px 60px;display:flex;justify-content:space-between;align-items:center;background:rgba(10,14,23,.92);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.06);transition:all .3s;}
+.nav-logo{display:flex;align-items:center;gap:10px;font-size:1.3rem;font-weight:800;color:var(--cyan);}
+.nav-logo span{font-size:1.6rem;}
+.nav-links{display:flex;align-items:center;gap:32px;}
+.nav-links a{color:#aaa;text-decoration:none;font-size:.88rem;font-weight:500;transition:color .2s;}
+.nav-links a:hover{color:var(--cyan);}
+.nav-cta{background:linear-gradient(90deg,var(--cyan),var(--blue));color:#fff;padding:9px 24px;border-radius:30px;font-weight:600;font-size:.88rem;text-decoration:none;transition:all .2s;}
+.nav-cta:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,229,255,.35);color:#fff;}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;align-items:center;position:relative;overflow:hidden;padding:100px 60px 60px;}
+.hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,15,35,.6) 0%,rgba(10,14,23,.5) 100%);}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.03) 1px,transparent 1px);background-size:60px 60px;}
+.hero-content{position:relative;z-index:2;max-width:680px;}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);border-radius:30px;padding:6px 16px;font-size:.78rem;color:var(--cyan);font-weight:600;margin-bottom:24px;}
+.hero-badge-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+h1{font-size:3.6rem;font-weight:800;line-height:1.15;margin-bottom:20px;}
+h1 .accent{background:linear-gradient(90deg,var(--cyan),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-sub{font-size:1.05rem;color:#aaa;line-height:1.7;margin-bottom:36px;max-width:560px;}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap;}
+.btn-hero-primary{background:linear-gradient(90deg,var(--cyan),var(--blue));color:#fff;padding:14px 32px;border-radius:30px;font-weight:700;font-size:.95rem;text-decoration:none;transition:all .2s;display:inline-flex;align-items:center;gap:8px;}
+.btn-hero-primary:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,229,255,.4);color:#fff;}
+.btn-hero-secondary{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#fff;padding:14px 32px;border-radius:30px;font-weight:600;font-size:.95rem;text-decoration:none;transition:all .2s;display:inline-flex;align-items:center;gap:8px;}
+.btn-hero-secondary:hover{background:rgba(255,255,255,.1);transform:translateY(-2px);color:#fff;}
+.hero-stats{display:flex;gap:40px;margin-top:50px;flex-wrap:wrap;}
+.hero-stat{text-align:left;}
+.hero-stat-num{font-size:2rem;font-weight:800;color:var(--cyan);}
+.hero-stat-num.counting{animation:numglow 1.5s ease-out;}
+@keyframes numglow{0%{text-shadow:0 0 0 transparent;}50%{text-shadow:0 0 20px rgba(0,229,255,.6);}100%{text-shadow:none;}}
+.hero-stat-lbl{font-size:.75rem;color:#aaa;margin-top:2px;}
+.hero-visual{position:absolute;right:60px;top:50%;transform:translateY(-50%);z-index:2;width:420px;}
+.hero-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:24px;backdrop-filter:blur(10px);}
+.hero-card-title{font-size:.78rem;color:#666;margin-bottom:16px;text-transform:uppercase;letter-spacing:.5px;}
+.route-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);}
+.route-item:last-child{border-bottom:none;}
+.route-name{font-size:.84rem;font-weight:600;}
+.route-badge{font-size:.68rem;font-weight:700;padding:3px 10px;border-radius:12px;}
+.rb-low{background:rgba(0,230,118,.15);color:#00e676;}
+.rb-mod{background:rgba(255,234,0,.15);color:#ffea00;}
+.rb-high{background:rgba(255,145,0,.15);color:#ff9100;}
+.rb-sev{background:rgba(255,82,82,.15);color:#ff5252;}
+.route-vol{font-size:.75rem;color:#555;}
+
+/* FEATURES */
+.section{padding:100px 60px;}
+.section-label{font-size:.78rem;color:var(--cyan);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;}
+.section-title{font-size:2.4rem;font-weight:800;margin-bottom:16px;line-height:1.2;}
+.section-sub{font-size:.95rem;color:#aaa;max-width:560px;line-height:1.7;}
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:60px;}
+.feature-card{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:28px;transition:all .25s;position:relative;overflow:hidden;}
+.feature-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--blue));opacity:0;transition:opacity .3s;}
+.feature-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.4);border-color:rgba(0,229,255,.2);}
+.feature-card:hover::before{opacity:1;}
+.feature-icon{font-size:2.2rem;margin-bottom:16px;}
+.feature-title{font-size:1rem;font-weight:700;margin-bottom:10px;color:#fff;}
+.feature-desc{font-size:.83rem;color:#bbb;line-height:1.6;}
+
+/* HOW IT WORKS */
+.how-section{padding:100px 60px;background:rgba(0,0,0,.2);}
+.steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:60px;position:relative;}
+.steps-grid::before{content:'';position:absolute;top:36px;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(0,229,255,.3),transparent);}
+.step-card{text-align:center;padding:24px 16px;}
+.step-num{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--blue));display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:800;margin:0 auto 20px;box-shadow:0 0 20px rgba(0,229,255,.3);}
+.step-title{font-size:.92rem;font-weight:700;margin-bottom:8px;}
+.step-desc{font-size:.78rem;color:#bbb;line-height:1.5;}
+
+/* Fix: full-width sections with proper max-width inner container */
+.section-inner{max-width:1300px;margin:0 auto;}
+.how-section .section-inner,.tech-section .section-inner,.roles-section .section-inner,.cta-section .section-inner{max-width:1300px;margin:0 auto;}
+
+/* TECH STACK */
+.tech-section{padding:80px 60px;}
+.tech-grid{display:flex;gap:16px;flex-wrap:wrap;margin-top:40px;}
+.tech-pill{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:30px;padding:10px 20px;font-size:.82rem;font-weight:600;color:#aaa;display:flex;align-items:center;gap:8px;transition:all .2s;}
+.tech-pill:hover{border-color:rgba(0,229,255,.3);color:var(--cyan);}
+.tech-pill span{font-size:1.1rem;}
+
+/* ROLES */
+.roles-section{padding:100px 60px;}
+.roles-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:60px;max-width:900px;margin-left:auto;margin-right:auto;}
+.role-card{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:32px;text-align:center;transition:all .25s;}
+.role-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.4);}
+.role-icon{font-size:3rem;margin-bottom:16px;}
+.role-title{font-size:1.1rem;font-weight:700;margin-bottom:10px;}
+.role-desc{font-size:.82rem;color:#bbb;line-height:1.6;margin-bottom:20px;}
+.role-features{list-style:none;text-align:left;}
+.role-features li{font-size:.78rem;color:#888;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);display:flex;align-items:center;gap:8px;}
+.role-features li::before{content:'✓';color:var(--green);font-weight:700;font-size:.8rem;}
+
+/* CTA */
+.cta-section{padding:100px 60px;text-align:center;}
+.cta-box{background:linear-gradient(135deg,rgba(0,229,255,.08),rgba(30,136,229,.08));border:1px solid rgba(0,229,255,.2);border-radius:28px;padding:70px 40px;max-width:800px;margin:0 auto;}
+.cta-title{font-size:2.6rem;font-weight:800;margin-bottom:16px;}
+.cta-sub{font-size:.95rem;color:#888;margin-bottom:36px;}
+
+/* FOOTER */
+footer{padding:40px 60px;border-top:1px solid rgba(255,255,255,.05);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;}
+.footer-logo{color:var(--cyan);font-weight:700;font-size:1rem;}
+.footer-text{font-size:.78rem;color:#444;}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.hero-visual{display:none;}.features-grid{grid-template-columns:1fr 1fr;}.steps-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:700px){nav{padding:16px 20px;}.nav-links{display:none;}.hero{padding:100px 20px 60px;}.section,.how-section,.tech-section,.roles-section,.cta-section{padding:60px 20px;}.features-grid,.roles-grid,.steps-grid{grid-template-columns:1fr;}h1{font-size:2.4rem;}.section-title{font-size:1.8rem;}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo"><span>🚦</span> TrafficIQ</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How It Works</a>
+    <a href="#roles">Roles</a>
+    <a href="#tech">Technology</a>
+  </div>
+  <a href="/login_page" class="nav-cta">Get Started →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><div class="hero-badge-dot"></div> Live Traffic Intelligence Platform</div>
+    <div style="font-size:.82rem;color:#aaa;font-weight:500;margin-bottom:14px;line-height:1.6;letter-spacing:.2px;">
+      Welcome to <span style="color:#00e5ff;font-weight:600;">AI-Driven Real-Time Traffic Flow Prediction and Smart Congestion Analytics Platform Using Machine Learning and Apache Kafka</span>
+    </div>
+    <h1>Predict &amp; Manage<br><span class="accent">Traffic Congestion</span><br>with AI</h1>
+    <p class="hero-sub">Real-time traffic monitoring powered by TomTom API, OSRM routing, and Machine Learning. Get live congestion data, multi-route comparisons, and predictive forecasts for any route across India.</p>
+    <div class="hero-btns">
+      <a href="/login_page" class="btn-hero-primary">🚀 Launch Platform</a>
+      <a href="#features" class="btn-hero-secondary">📖 Learn More</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="hero-stat-num" data-target="20" data-suffix="+">0+</div><div class="hero-stat-lbl">Indian States</div></div>
+      <div class="hero-stat"><div class="hero-stat-num" data-target="500" data-suffix="+">0+</div><div class="hero-stat-lbl">Districts Covered</div></div>
+      <div class="hero-stat"><div class="hero-stat-num" data-target="2" data-suffix="">0</div><div class="hero-stat-lbl">ML Models</div></div>
+      <div class="hero-stat"><div class="hero-stat-num" data-target="90" data-suffix="s">0s</div><div class="hero-stat-lbl">Refresh Rate</div></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-card">
+      <div class="hero-card-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>&#x1F534; Live Traffic Monitor</span>
+        <span id="liveCardDot" style="width:8px;height:8px;border-radius:50%;background:#00e676;display:inline-block;animation:pulse 1.5s infinite;"></span>
+      </div>
+      <div id="liveRouteList">
+        <div style="text-align:center;padding:20px 0;color:#444;font-size:.8rem;">Loading live data...</div>
+      </div>
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;font-size:.72rem;color:#444;">
+        <span>&#x1F7E2; TomTom Live Data</span>
+        <span id="liveCardTime">Fetching...</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div style="max-width:1300px;margin:0 auto;">
+  <div class="section-label">Core Capabilities</div>
+  <div class="section-title">Everything You Need for<br>Smart Traffic Management</div>
+  <p class="section-sub">From real-time monitoring to AI-powered predictions — a complete traffic intelligence solution.</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🗺️</div>
+      <div class="feature-title">Interactive Live Map</div>
+      <div class="feature-desc">Leaflet.js powered map showing multiple route alternatives with color-coded congestion levels. Click any route for instant details.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🤖</div>
+      <div class="feature-title">ML Traffic Prediction</div>
+      <div class="feature-desc">Random Forest model trained on historical data predicts traffic volume for +30 min, +1 hour, and +2 hours with cyclical time features.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📡</div>
+      <div class="feature-title">TomTom Live Data</div>
+      <div class="feature-desc">Real traffic speed and flow data from TomTom's Traffic API. Current speed vs free-flow speed ratio gives accurate congestion levels.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔔</div>
+      <div class="feature-title">Smart Email Alerts</div>
+      <div class="feature-desc">Set route reminders and receive color-coded email notifications every 90 seconds with congestion level, speed, ETA, and travel advice.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🚗</div>
+      <div class="feature-title">Multi-Vehicle ETAs</div>
+      <div class="feature-desc">Get estimated travel times for Car, Bike, Auto, Bus, Train, and Walking — all calculated from real traffic conditions on your route.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <div class="feature-title">Admin Analytics</div>
+      <div class="feature-desc">Comprehensive admin dashboard with KPI cards, congestion charts, route performance tables, and user activity monitoring.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🏙️</div>
+      <div class="feature-title">District-Level Selection</div>
+      <div class="feature-desc">Cascading dropdowns: State → District → Within District or District-to-District. Covers 500+ districts across 20+ Indian states.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔄</div>
+      <div class="feature-title">Auto-Refresh System</div>
+      <div class="feature-desc">Live traffic data auto-refreshes every 90 seconds. Dashboard shows live pulse indicator and last-updated timestamp.</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🛡️</div>
+      <div class="feature-title">Secure Authentication</div>
+      <div class="feature-desc">Role-based access (Admin / User) with password strength validation, email verification, and secure reset flow.</div>
+    </div>
+  </div><!-- end features-grid -->
+  </div><!-- end max-width wrapper -->
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-label">Workflow</div>
+    <div class="section-title">How TrafficIQ Works</div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <div class="step-title">Select Your Route</div>
+        <div class="step-desc">Choose state, district, and travel mode. Pick source and destination from hundreds of cities.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <div class="step-title">Fetch Live Data</div>
+        <div class="step-desc">System geocodes locations, queries TomTom API for real speed data, and gets OSRM route geometry.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <div class="step-title">View on Map</div>
+        <div class="step-desc">Interactive map shows all route alternatives with congestion colors, markers, and popup details.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">4</div>
+        <div class="step-title">Get Predictions</div>
+        <div class="step-desc">ML model trained on your route's history predicts future traffic. Set reminders for email alerts.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ROLES -->
+<section class="roles-section" id="roles">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-label">User Roles</div>
+    <div class="section-title">Built for Every Stakeholder</div>
+    <div class="roles-grid" style="grid-template-columns:1fr 1fr;max-width:800px;margin:0 auto;">
+      <div class="role-card">
+        <div class="role-icon">👤</div>
+        <div class="role-title">Regular User</div>
+        <div class="role-desc">Commuters and travelers who need real-time traffic information for daily route planning.</div>
+        <ul class="role-features">
+          <li>Live traffic with map</li>
+          <li>Multi-route comparison</li>
+          <li>Vehicle ETA calculator</li>
+          <li>ML traffic prediction</li>
+          <li>Email reminder alerts</li>
+          <li>Activity history</li>
+        </ul>
+      </div>
+      <div class="role-card">
+        <div class="role-icon">⚙️</div>
+        <div class="role-title">Administrator</div>
+        <div class="role-desc">System administrators managing users, ML models, and monitoring platform health.</div>
+        <ul class="role-features">
+          <li>User management</li>
+          <li>ML model training</li>
+          <li>Analytics dashboard</li>
+          <li>Route performance</li>
+          <li>Reminder monitoring</li>
+          <li>Data export</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section class="tech-section" id="tech">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-label">Technology Stack</div>
+    <div class="section-title">Built with Industry-Grade Tools</div>
+    <div class="tech-grid">
+      <div class="tech-pill"><span>🐍</span> Python / Flask</div>
+      <div class="tech-pill"><span>🤖</span> Scikit-learn (Random Forest)</div>
+      <div class="tech-pill"><span>🗺️</span> Leaflet.js + OpenStreetMap</div>
+      <div class="tech-pill"><span>📡</span> TomTom Traffic API</div>
+      <div class="tech-pill"><span>🛣️</span> OSRM Routing Engine</div>
+      <div class="tech-pill"><span>📨</span> Apache Kafka</div>
+      <div class="tech-pill"><span>🗄️</span> MySQL Database</div>
+      <div class="tech-pill"><span>📊</span> Chart.js</div>
+      <div class="tech-pill"><span>📧</span> Flask-Mail / Gmail SMTP</div>
+      <div class="tech-pill"><span>🌍</span> Nominatim Geocoding</div>
+      <div class="tech-pill"><span>🔐</span> Werkzeug Security</div>
+      <div class="tech-pill"><span>🐼</span> Pandas / NumPy</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-box">
+    <div class="cta-title">Ready to Beat the Traffic?</div>
+    <p class="cta-sub">Join TrafficIQ and get real-time congestion insights, AI predictions, and smart route recommendations — all in one platform.</p>
+    <a href="/login_page" class="btn-hero-primary" style="font-size:1rem;padding:15px 40px;">🚀 Get Started Free</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">🚦 TrafficIQ</div>
+  <div class="footer-text">Smart Traffic Prediction System · Built with Python, Flask &amp; Machine Learning</div>
+  <div class="footer-text">MCA Project · Real-time Traffic Intelligence</div>
+</footer>
+
+<script>
+// Counter animation — counts up from 0 to target in ~1.5s
+function animateCounter(el) {
+  var target  = parseInt(el.getAttribute('data-target'));
+  var suffix  = el.getAttribute('data-suffix') || '';
+  var duration = 1500;
+  var start    = null;
+  el.classList.add('counting');
+  function easeOut(t) { return t * (2 - t); }
+  function step(timestamp) {
+    if (!start) start = timestamp;
+    var elapsed  = timestamp - start;
+    var progress = Math.min(elapsed / duration, 1);
+    var current  = Math.round(easeOut(progress) * target);
+    el.textContent = current + suffix;
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    } else {
+      el.textContent = target + suffix;
+      el.classList.remove('counting');
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+// Trigger when element enters viewport
+var counters = document.querySelectorAll('.hero-stat-num[data-target]');
+var animated = false;
+
+function tryAnimate() {
+  if (animated) return;
+  counters.forEach(function(el) {
+    var rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight) {
+      animated = true;
+      counters.forEach(function(c) { animateCounter(c); });
+    }
+  });
+}
+
+// Run on load (hero is visible immediately) and on scroll
+window.addEventListener('load', function() { setTimeout(tryAnimate, 300); });
+window.addEventListener('scroll', tryAnimate, { passive: true });
+// ===== LIVE TRAFFIC CARD ON LANDING PAGE =====
+var badgeClass = {Low:'rb-low', Moderate:'rb-mod', High:'rb-high', Severe:'rb-sev'};
+var colorMap   = {Low:'#00e676', Moderate:'#ffea00', High:'#ff9100', Severe:'#ff5252'};
+
+function loadLandingLiveTraffic() {
+  fetch('/api/public_live_traffic')
+    .then(function(r){ return r.json(); })
+    .then(function(rows) {
+      var list = document.getElementById('liveRouteList');
+      var timeEl = document.getElementById('liveCardTime');
+      if (!list) return;
+
+      if (!rows || rows.length === 0) {
+        list.innerHTML = '<div style="text-align:center;padding:20px 0;color:#444;font-size:.8rem;">No live data yet.<br>Start Kafka producer to see real data.</div>';
+        if (timeEl) timeEl.textContent = 'No data';
+        return;
+      }
+
+      list.innerHTML = rows.map(function(r) {
+        var bc = badgeClass[r.congestion_level] || 'rb-mod';
+        var c  = colorMap[r.congestion_level]  || '#ffea00';
+        return '<div class="route-item">' +
+          '<span class="route-name">' + r.source + ' &rarr; ' + r.destination + '</span>' +
+          '<span class="route-badge ' + bc + '">' + r.congestion_level + '</span>' +
+          '<span class="route-vol" style="color:' + c + ';font-weight:600;">' + r.traffic_volume.toLocaleString() + ' veh/hr</span>' +
+        '</div>';
+      }).join('');
+
+      if (timeEl) timeEl.textContent = 'Updated ' + new Date().toLocaleTimeString();
+    })
+    .catch(function() {
+      var list = document.getElementById('liveRouteList');
+      if (list) list.innerHTML = '<div style="text-align:center;padding:20px 0;color:#444;font-size:.8rem;">Could not connect to server.</div>';
+    });
+}
+
+// Load on page open and refresh every 30 seconds
+loadLandingLiveTraffic();
+setInterval(loadLandingLiveTraffic, 30000);
+</script>
+</body>
+</html>

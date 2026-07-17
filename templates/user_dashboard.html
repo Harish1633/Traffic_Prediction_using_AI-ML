@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrafficIQ - Dashboard</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body,html{min-height:100vh;color:#fff;overflow-x:hidden;background:#0a0e17;}
+body{position:relative;}
+body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:linear-gradient(rgba(0,15,35,.85),rgba(0,15,35,.85)),url('https://images.unsplash.com/photo-1494522855154-9297ac14b55f?w=1400');background-size:cover;background-position:center;z-index:0;pointer-events:none;}
+.top-bar,.page{position:relative;z-index:1;}
+::-webkit-scrollbar{width:8px;}::-webkit-scrollbar-thumb{background:rgba(0,229,255,.5);border-radius:5px;}
+.top-bar{position:fixed;top:0;left:0;width:100%;padding:16px 40px;background:rgba(0,0,0,.88);backdrop-filter:blur(12px);z-index:1000;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.07);}
+.logo{color:#00e5ff;font-size:1.4rem;font-weight:700;}
+.nav-links{display:flex;align-items:center;gap:6px;}
+.nav-links a{color:#ccc;text-decoration:none;font-weight:600;margin-left:16px;font-size:.88rem;}
+.nav-links a:hover{color:#00e5ff;}
+.user-badge{background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);border-radius:20px;padding:5px 14px;font-size:.8rem;color:#00e5ff;margin-left:16px;}
+.page{padding:90px 30px 50px;max-width:1200px;margin:0 auto;}
+.tab-nav{display:flex;gap:8px;margin-bottom:28px;flex-wrap:wrap;}
+.tab-btn{background:rgba(10,18,35,.7);border:1px solid rgba(255,255,255,.12);color:#aaa;padding:9px 20px;border-radius:30px;cursor:pointer;font-size:.85rem;font-weight:600;transition:all .2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+.tab-btn.active,.tab-btn:hover{background:linear-gradient(90deg,#00e5ff,#1e88e5);color:#fff;border-color:transparent;}
+.tab-content{display:none;}.tab-content.active{display:block;}
+.glass-card{background:rgba(10,18,35,.75);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:26px;margin-bottom:22px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 8px 32px rgba(0,0,0,.4);}
+.card-title{color:#00e5ff;font-size:1rem;font-weight:700;margin-bottom:18px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px;}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
+label{font-size:.8rem;color:#bbb;margin-bottom:5px;display:block;}
+select,input{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);padding:10px 13px;border-radius:10px;color:#fff;font-size:.88rem;outline:none;}
+select:focus,input:focus{border-color:#00e5ff;}
+select option{background:#0d1b2a;color:#fff;}
+input::placeholder{color:rgba(255,255,255,.6);}
+.btn-primary{background:linear-gradient(90deg,#00e5ff,#1e88e5);color:#fff;border:none;padding:11px 28px;border-radius:30px;font-size:.9rem;font-weight:600;cursor:pointer;transition:.2s;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 5px 15px rgba(0,229,255,.35);}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.btn-sm{padding:6px 14px;border:none;border-radius:20px;font-weight:600;cursor:pointer;font-size:.78rem;}
+.btn-danger{background:linear-gradient(90deg,#ff5252,#d50000);color:#fff;}
+.btn-toggle{background:rgba(0,229,255,.15);color:#00e5ff;}
+.result-card{background:rgba(10,18,35,.7);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:20px;margin-bottom:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+.result-card.best{border-color:rgba(0,230,118,.4);background:rgba(0,20,15,.7);}
+.badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:.72rem;font-weight:700;}
+.bl{background:rgba(0,230,118,.15);color:#00e676;border:1px solid rgba(0,230,118,.3);}
+.bm{background:rgba(255,234,0,.15);color:#ffea00;border:1px solid rgba(255,234,0,.3);}
+.bh{background:rgba(255,145,0,.15);color:#ff9100;border:1px solid rgba(255,145,0,.3);}
+.bs{background:rgba(255,82,82,.15);color:#ff5252;border:1px solid rgba(255,82,82,.3);}
+.meta-row{display:flex;gap:20px;flex-wrap:wrap;margin-top:10px;}
+.meta-item{font-size:.82rem;color:#aaa;}
+.meta-item span{color:#fff;font-weight:600;}
+.pred-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px;}
+.pred-card{background:rgba(10,18,35,.75);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px;text-align:center;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+.pred-card .time-label{font-size:.8rem;color:#aaa;margin-bottom:8px;}
+.pred-card .pred-num{font-size:1.6rem;font-weight:700;margin-bottom:4px;}
+.pred-card .pred-meta{font-size:.75rem;color:#aaa;}
+.glass-table-container{width:100%;overflow-x:auto;max-height:380px;overflow-y:auto;border-radius:10px;border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.glass-table{width:100%;border-collapse:collapse;color:#fff;font-size:.84rem;}
+.glass-table th,.glass-table td{padding:11px 15px;border-bottom:1px solid rgba(255,255,255,.05);white-space:nowrap;}
+.glass-table th{background:rgba(0,20,35,.98);color:#00e5ff;font-weight:600;position:sticky;top:0;z-index:2;}
+.glass-table tr:hover td{background:rgba(255,255,255,.03);}
+.spinner{border:3px solid rgba(255,255,255,.08);border-top:3px solid #00e5ff;border-radius:50%;width:30px;height:30px;animation:spin .8s linear infinite;margin:24px auto;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.toast{position:fixed;bottom:28px;right:28px;background:rgba(10,14,23,.97);border:1px solid #00e5ff;border-radius:12px;padding:13px 20px;font-size:.85rem;z-index:9999;transform:translateY(80px);opacity:0;transition:all .3s;max-width:300px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.err{border-color:#ff5252;}
+.empty-state{text-align:center;padding:40px;color:#aaa;font-size:.85rem;}
+.refresh-info{font-size:.75rem;color:#aaa;margin-top:8px;}
+.status-active{color:#00e676;font-weight:600;}
+.status-paused{color:#ff5252;font-weight:600;}
+/* Map */
+#routeMap{width:100%;height:380px;border-radius:14px;border:1px solid rgba(255,255,255,.1);margin-bottom:20px;z-index:1;}
+/* Route cards */
+.routes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:20px;}
+.route-card{background:rgba(10,18,35,.75);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px;transition:all .2s;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 20px rgba(0,0,0,.3);}
+.route-card.best-route{border-color:rgba(0,229,255,.4);background:rgba(0,20,40,.8);}
+.route-card:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.4);}
+.route-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.route-label{font-weight:700;font-size:.95rem;}
+.best-tag{background:rgba(0,229,255,.15);color:#00e5ff;border:1px solid rgba(0,229,255,.4);border-radius:20px;padding:3px 12px;font-size:.72rem;font-weight:700;}
+.route-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.stat-item{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.06);}
+.stat-label{font-size:.7rem;color:#aaa;margin-bottom:3px;}
+.stat-value{font-size:.92rem;font-weight:700;color:#fff;}
+.vehicles-title{font-size:.78rem;color:#bbb;margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.vehicle-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.vehicle-row:last-child{border-bottom:none;}
+.vehicle-left{display:flex;align-items:center;gap:10px;}
+.vehicle-icon{font-size:1.3rem;width:28px;text-align:center;}
+.vehicle-name{font-size:.84rem;color:#ccc;}
+.vehicle-right{text-align:right;}
+.vehicle-time{font-size:.9rem;font-weight:700;color:#00e5ff;}
+.vehicle-speed{font-size:.72rem;color:#aaa;}
+.map-legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:.78rem;color:#aaa;}
+.legend-dot{width:14px;height:4px;border-radius:2px;}
+/* Prediction slider */
+.pred-slider-wrap{margin:20px 0;}
+.pred-slider-wrap input[type=range]{width:100%;-webkit-appearance:none;height:6px;border-radius:3px;background:linear-gradient(90deg,#00e5ff 0%,#1e88e5 100%);outline:none;cursor:pointer;}
+.pred-slider-wrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#00e5ff;border:3px solid #0a0e17;box-shadow:0 0 8px #00e5ff;cursor:pointer;}
+.pred-slider-wrap input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#00e5ff;border:3px solid #0a0e17;cursor:pointer;}
+.slider-labels{display:flex;justify-content:space-between;font-size:.7rem;color:#aaa;margin-top:6px;}
+/* Live prediction card */
+.live-pred-card{border-radius:16px;padding:24px;text-align:center;transition:all .3s;border:2px solid;}
+.live-pred-vol{font-size:3rem;font-weight:800;line-height:1;margin-bottom:8px;}
+.live-pred-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:16px;}
+.live-pred-meta-item{background:rgba(255,255,255,.04);border-radius:10px;padding:10px;}
+.live-pred-meta-label{font-size:.68rem;color:#aaa;margin-bottom:3px;}
+.live-pred-meta-val{font-size:.9rem;font-weight:700;}
+/* Departure table */
+.dep-table{width:100%;border-collapse:collapse;font-size:.83rem;margin-top:14px;}
+.dep-table th{background:rgba(0,20,35,.98);color:#00e5ff;font-weight:600;padding:10px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.07);}
+.dep-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);}
+.dep-table tr.best-dep td{background:rgba(0,230,118,.05);}
+.dep-table tr:hover td{background:rgba(255,255,255,.03);}
+/* Disclaimer modal */
+.disclaimer-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:3000;display:flex;justify-content:center;align-items:center;}
+.disclaimer-box{background:rgba(10,14,23,.97);border:1px solid rgba(255,234,0,.4);border-radius:18px;padding:32px;max-width:460px;width:90%;text-align:center;}
+.live-banner{display:flex;align-items:center;justify-content:space-between;background:rgba(0,229,255,.07);border:1px solid rgba(0,229,255,.2);border-radius:12px;padding:12px 18px;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+.live-banner-left{display:flex;align-items:center;gap:10px;font-size:.83rem;}
+.live-pulse{width:9px;height:9px;border-radius:50%;background:#00e676;animation:livepulse 1.2s infinite;}
+@keyframes livepulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,230,118,.5);}50%{opacity:.7;box-shadow:0 0 0 6px rgba(0,230,118,0);}}
+.live-banner-right{font-size:.75rem;color:#aaa;}
+.reminder-live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:14px;}
+.reminder-live-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px;transition:border-color .3s;}
+.reminder-live-card.updated{border-color:rgba(0,229,255,.5);animation:cardflash .6s ease;}
+@keyframes cardflash{0%{background:rgba(0,229,255,.1);}100%{background:rgba(255,255,255,.04);}}
+@media(max-width:768px){.form-row,.form-row-2{grid-template-columns:1fr;}.pred-grid{grid-template-columns:1fr;}.page{padding:80px 14px 30px;}#routeMap{height:260px;}.routes-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<header class="top-bar">
+  <div class="logo">&#x1F6A6; TrafficIQ</div>
+  <nav class="nav-links">
+    <div style="position:relative;display:inline-block;">
+      <button onclick="toggleProfile()" style="background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);border-radius:20px;padding:5px 14px;font-size:.8rem;color:#00e5ff;cursor:pointer;display:flex;align-items:center;gap:6px;">
+        &#x1F464; {{ username }} &#x25BE;
+      </button>
+      <div id="profileDropdown" style="display:none;position:absolute;right:0;top:calc(100% + 8px);background:rgba(10,14,23,.97);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px;min-width:200px;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.5);">
+        <div style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:6px;">
+          <div style="font-size:.82rem;font-weight:600;color:#fff;">{{ username }}</div>
+          <div style="font-size:.72rem;color:#aaa;">{{ email }}</div>
+        </div>
+        <a href="#" onclick="switchTab('history',document.querySelectorAll('.tab-btn')[3]);toggleProfile();return false;" style="display:block;padding:8px 12px;color:#ccc;text-decoration:none;font-size:.82rem;border-radius:8px;" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='transparent'">&#x1F4CB; My Activity</a>
+        <a href="#" onclick="switchTab('reminders',document.querySelectorAll('.tab-btn')[2]);toggleProfile();return false;" style="display:block;padding:8px 12px;color:#ccc;text-decoration:none;font-size:.82rem;border-radius:8px;" onmouseover="this.style.background='rgba(255,255,255,.05)'" onmouseout="this.style.background='transparent'">&#x1F514; My Reminders</a>
+        <div style="border-top:1px solid rgba(255,255,255,.06);margin-top:6px;padding-top:6px;">
+          <a href="/logout" style="display:block;padding:8px 12px;color:#ff5252;text-decoration:none;font-size:.82rem;border-radius:8px;" onmouseover="this.style.background='rgba(255,82,82,.08)'" onmouseout="this.style.background='transparent'">&#x1F6AA; Logout</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="page">
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('traffic',this)">&#x1F6A6; Live Traffic</button>
+  <button class="tab-btn" onclick="switchTab('predict',this)">&#x1F9E0; Predict Traffic</button>
+  <button class="tab-btn" onclick="switchTab('reminders',this)">&#x1F514; Reminders</button>
+  <button class="tab-btn" onclick="switchTab('history',this)">&#x1F4CB; My Activity</button>
+  <button class="tab-btn" onclick="switchTab('tips',this)">&#x1F6E1;&#xFE0F; Safety Tips</button>
+</div>
+
+<!-- TAB 1: LIVE TRAFFIC -->
+<div class="tab-content active" id="tab-traffic">
+  <div class="glass-card">
+    <div class="card-title">&#x1F4CD; Select Your Route</div>
+    <p style="font-size:.83rem;color:#666;margin-bottom:18px;">Select state and district, then choose travel mode — within district or district to district.</p>
+
+    <!-- Row 1: State + District + Mode -->
+    <div class="form-row">
+      <div>
+        <label>State</label>
+        <select id="tState" onchange="onStateChange()">
+          <option value="">-- Select State --</option>
+        </select>
+      </div>
+      <div>
+        <label>District</label>
+        <select id="tDistrict" disabled onchange="onDistrictChange()">
+          <option value="">-- Select District --</option>
+        </select>
+      </div>
+      <div>
+        <label>Travel Mode</label>
+        <select id="tMode" disabled onchange="onModeChange()">
+          <option value="">-- Select Mode --</option>
+          <option value="within">&#x1F3D9; Within District</option>
+          <option value="outside">&#x1F5FA; District to District</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- WITHIN DISTRICT -->
+    <div id="withinRow" style="display:none">
+      <div style="background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.15);border-radius:12px;padding:16px;margin-bottom:14px;">
+        <div style="font-size:.8rem;color:#00e5ff;font-weight:600;margin-bottom:12px;">&#x1F3D9; Within District — Select Source &amp; Destination</div>
+        <div class="form-row">
+          <div>
+            <label>Source</label>
+            <select id="tSrcWithin" disabled>
+              <option value="">-- Select Source --</option>
+            </select>
+          </div>
+          <div>
+            <label>Destination</label>
+            <select id="tDstWithin" disabled>
+              <option value="">-- Select Destination --</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end">
+            <button class="btn-primary" id="fetchBtnWithin" onclick="fetchTraffic('within')" style="width:100%">&#x1F4E1; Fetch Live Traffic</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DISTRICT TO DISTRICT -->
+    <div id="outsideRow" style="display:none">
+      <div style="background:rgba(0,230,118,.05);border:1px solid rgba(0,230,118,.15);border-radius:12px;padding:16px;margin-bottom:14px;">
+        <div style="font-size:.8rem;color:#00e676;font-weight:600;margin-bottom:12px;">&#x1F5FA; District to District — Select Source &amp; Destination</div>
+        <div class="form-row">
+          <div>
+            <label>Source District</label>
+            <select id="tSrcDistrict" disabled onchange="loadOutsideCities('src')">
+              <option value="">-- Select District --</option>
+            </select>
+          </div>
+          <div>
+            <label>Source City</label>
+            <select id="tSrcCity" disabled>
+              <option value="">-- Select City --</option>
+            </select>
+          </div>
+          <div></div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Destination District</label>
+            <select id="tDstDistrict" disabled onchange="loadOutsideCities('dst')">
+              <option value="">-- Select District --</option>
+            </select>
+          </div>
+          <div>
+            <label>Destination City</label>
+            <select id="tDstCity" disabled>
+              <option value="">-- Select City --</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end">
+            <button class="btn-primary" id="fetchBtnOutside" onclick="fetchTraffic('outside')" style="width:100%">&#x1F4E1; Fetch Live Traffic</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="trafficResult" style="display:none;">
+    <!-- Live auto-refresh banner -->
+    <div class="live-banner" id="liveBanner" style="display:none;">
+      <div class="live-banner-left">
+        <div class="live-pulse"></div>
+        <span>Auto-refreshing live traffic every 90 seconds</span>
+        <span id="liveRouteLabel" style="color:#00e5ff;font-weight:600;"></span>
+      </div>
+      <div class="live-banner-right">Last updated: <span id="liveLastUpdated">--</span></div>
+    </div>
+    <!-- Action buttons -->
+    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+      <button onclick="shareRoute()" style="background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.3);color:#00e5ff;padding:8px 18px;border-radius:20px;cursor:pointer;font-size:.82rem;font-weight:600;transition:.2s;" onmouseover="this.style.background='rgba(0,229,255,.2)'" onmouseout="this.style.background='rgba(0,229,255,.1)'">&#x1F517; Share Route</button>
+      <button onclick="downloadReport()" style="background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.3);color:#00e676;padding:8px 18px;border-radius:20px;cursor:pointer;font-size:.82rem;font-weight:600;transition:.2s;" onmouseover="this.style.background='rgba(0,230,118,.2)'" onmouseout="this.style.background='rgba(0,230,118,.1)'">&#x1F4E5; Download Report</button>
+      <button onclick="setReminderFromResult()" style="background:rgba(255,234,0,.1);border:1px solid rgba(255,234,0,.3);color:#ffea00;padding:8px 18px;border-radius:20px;cursor:pointer;font-size:.82rem;font-weight:600;transition:.2s;" onmouseover="this.style.background='rgba(255,234,0,.2)'" onmouseout="this.style.background='rgba(255,234,0,.1)'">&#x1F514; Set Reminder</button>
+    </div>
+    <div class="glass-card">
+      <div class="card-title" id="routeTitle"></div>
+      <div id="routeMap"></div>
+      <div class="map-legend" id="mapLegend"></div>
+    </div>
+    <div class="routes-grid" id="routesGrid"></div>
+  </div>
+</div>
+
+<!-- TAB 2: PREDICT -->
+<div class="tab-content" id="tab-predict">
+
+  <!-- Quick Predict from Last Fetched Route -->
+  <div class="glass-card" id="quickPredictCard" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div class="card-title" style="margin-bottom:4px;">&#x26A1; Quick Predict</div>
+        <div style="font-size:.82rem;color:#666;">Predict traffic for your last fetched route instantly</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="quickPredictRoute" style="font-size:.88rem;color:#00e5ff;font-weight:600;"></div>
+        <button class="btn-primary" id="quickPredictBtn" onclick="quickPredict()" style="padding:9px 22px;">&#x1F52E; Predict Last Route</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Route Selection -->
+  <div class="glass-card">
+    <div class="card-title">&#x1F9E0; ML Traffic Prediction</div>
+    <p style="font-size:.83rem;color:#666;margin-bottom:18px;">Fetches fresh TomTom live data, trains a Random Forest model on your route's history, and predicts traffic for the next 30 min, 1 hour, and 2 hours.</p>
+
+    <!-- State + District + Mode -->
+    <div class="form-row">
+      <div>
+        <label>State</label>
+        <select id="pState" onchange="onPredictStateChange()">
+          <option value="">-- Select State --</option>
+        </select>
+      </div>
+      <div>
+        <label>District</label>
+        <select id="pDistrict" disabled onchange="onPredictDistrictChange()">
+          <option value="">-- Select District --</option>
+        </select>
+      </div>
+      <div>
+        <label>Travel Mode</label>
+        <select id="pMode" disabled onchange="onPredictModeChange()">
+          <option value="">-- Select Mode --</option>
+          <option value="within">&#x1F3D9; Within District</option>
+          <option value="outside">&#x1F5FA; District to District</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Within District -->
+    <div id="pWithinRow" style="display:none;">
+      <div style="background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.15);border-radius:12px;padding:16px;margin-bottom:14px;">
+        <div style="font-size:.8rem;color:#00e5ff;font-weight:600;margin-bottom:12px;">&#x1F3D9; Within District</div>
+        <div class="form-row">
+          <div>
+            <label>Source</label>
+            <select id="pSrcWithin" disabled><option value="">-- Select Source --</option></select>
+          </div>
+          <div>
+            <label>Destination</label>
+            <select id="pDstWithin" disabled><option value="">-- Select Destination --</option></select>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn-primary" id="predictBtnWithin" onclick="predictTraffic('within')" style="width:100%">&#x1F52E; Predict Traffic</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- District to District -->
+    <div id="pOutsideRow" style="display:none;">
+      <div style="background:rgba(0,230,118,.05);border:1px solid rgba(0,230,118,.15);border-radius:12px;padding:16px;margin-bottom:14px;">
+        <div style="font-size:.8rem;color:#00e676;font-weight:600;margin-bottom:12px;">&#x1F5FA; District to District</div>
+        <div class="form-row">
+          <div>
+            <label>Source District</label>
+            <select id="pSrcDistrict" disabled onchange="loadPredictOutsideCities('src')"><option value="">-- Select --</option></select>
+          </div>
+          <div>
+            <label>Source City</label>
+            <select id="pSrcCity" disabled><option value="">-- Select --</option></select>
+          </div>
+          <div></div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Destination District</label>
+            <select id="pDstDistrict" disabled onchange="loadPredictOutsideCities('dst')"><option value="">-- Select --</option></select>
+          </div>
+          <div>
+            <label>Destination City</label>
+            <select id="pDstCity" disabled><option value="">-- Select --</option></select>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn-primary" id="predictBtnOutside" onclick="predictTraffic('outside')" style="width:100%">&#x1F52E; Predict Traffic</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="predictResult" style="display:none;"></div>
+</div>
+
+<!-- TAB 3: REMINDERS -->
+<div class="tab-content" id="tab-reminders">
+  <div class="glass-card">
+    <div class="card-title">&#x1F514; Set Route Reminder</div>
+    <p style="font-size:.83rem;color:#666;margin-bottom:18px;">
+      Get an email at <strong style="color:#00e5ff;">{{ email or 'your registered email' }}</strong> when traffic conditions change on your route.
+    </p>
+
+    <!-- Quick Reminder from Last Fetched -->
+    <div id="quickReminderCard" style="display:none;background:rgba(255,234,0,.05);border:1px solid rgba(255,234,0,.2);border-radius:12px;padding:14px 18px;margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div style="font-size:.83rem;color:#ffea00;">&#x26A1; Quick set reminder for: <strong id="quickReminderRoute" style="color:#fff;"></strong></div>
+        <button onclick="quickSetReminder()" style="background:rgba(255,234,0,.15);border:1px solid rgba(255,234,0,.3);color:#ffea00;padding:7px 16px;border-radius:20px;cursor:pointer;font-size:.8rem;font-weight:600;">&#x1F514; Set Now</button>
+      </div>
+    </div>
+
+    <!-- State + District + Mode -->
+    <div class="form-row">
+      <div>
+        <label>State</label>
+        <select id="rState" onchange="onReminderStateChange()">
+          <option value="">-- Select State --</option>
+        </select>
+      </div>
+      <div>
+        <label>District</label>
+        <select id="rDistrict" disabled onchange="onReminderDistrictChange()">
+          <option value="">-- Select District --</option>
+        </select>
+      </div>
+      <div>
+        <label>Travel Mode</label>
+        <select id="rMode" disabled onchange="onReminderModeChange()">
+          <option value="">-- Select Mode --</option>
+          <option value="within">&#x1F3D9; Within District</option>
+          <option value="outside">&#x1F5FA; District to District</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Within District -->
+    <div id="rWithinRow" style="display:none;">
+      <div style="background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.15);border-radius:12px;padding:14px;margin-bottom:12px;">
+        <div class="form-row">
+          <div>
+            <label>Source</label>
+            <select id="rSrcWithin" disabled><option value="">-- Select Source --</option></select>
+          </div>
+          <div>
+            <label>Destination</label>
+            <select id="rDstWithin" disabled><option value="">-- Select Destination --</option></select>
+          </div>
+          <div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- District to District -->
+    <div id="rOutsideRow" style="display:none;">
+      <div style="background:rgba(0,230,118,.05);border:1px solid rgba(0,230,118,.15);border-radius:12px;padding:14px;margin-bottom:12px;">
+        <div class="form-row">
+          <div>
+            <label>Source District</label>
+            <select id="rSrcDistrict" disabled onchange="loadReminderOutsideCities('src')"><option value="">-- Select --</option></select>
+          </div>
+          <div>
+            <label>Source City</label>
+            <select id="rSrcCity" disabled><option value="">-- Select --</option></select>
+          </div>
+          <div></div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Destination District</label>
+            <select id="rDstDistrict" disabled onchange="loadReminderOutsideCities('dst')"><option value="">-- Select --</option></select>
+          </div>
+          <div>
+            <label>Destination City</label>
+            <select id="rDstCity" disabled><option value="">-- Select --</option></select>
+          </div>
+          <div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row-2" style="margin-bottom:18px;">
+      <div>
+        <label>Notify When</label>
+        <select id="rNotifyOn">
+          <option value="any">&#x1F535; Any Traffic Update (every 90s)</option>
+          <option value="low">&#x1F7E2; Traffic is Low — Good to go!</option>
+          <option value="heavy">&#x1F534; Traffic is Heavy — Alert me!</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="addReminder()">&#x2705; Set Reminder</button>
+  </div>
+
+  <div class="glass-card">
+    <div class="card-title">&#x1F4CB; My Reminders</div>
+    <div id="remindersTable"><div class="spinner"></div></div>
+  </div>
+  <!-- Live status of reminder routes -->
+  <div class="glass-card" id="reminderLiveSection" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+      <div class="card-title" style="margin:0;">&#x1F7E2; Live Status of Your Reminder Routes</div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:.78rem;color:#555;">
+        <div class="live-pulse"></div>
+        <span>Auto-refreshing every 90s</span>
+        <span id="reminderLiveUpdated"></span>
+      </div>
+    </div>
+    <div class="reminder-live-grid" id="reminderLiveGrid"></div>
+  </div>
+</div>
+
+<!-- TAB 4: ACTIVITY -->
+<div class="tab-content" id="tab-history">
+  <div class="glass-card">
+    <div class="card-title">&#x1F4CB; My Route Activity</div>
+    <p style="font-size:.83rem;color:#666;margin-bottom:18px;">Your recent route traffic fetches.</p>
+    <div class="glass-table-container">
+      <table class="glass-table">
+        <thead><tr><th>Source</th><th>Destination</th><th>State</th><th>Distance</th><th>Volume</th><th>Status</th><th>Fetched At</th></tr></thead>
+        <tbody id="activityBody"><tr><td colspan="7" style="text-align:center;padding:20px"><div class="spinner"></div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5: SAFETY TIPS -->
+<div class="tab-content" id="tab-tips">
+  <div class="glass-card">
+    <div class="card-title">&#x1F6E1;&#xFE0F; Traffic Safety Tips &amp; Best Practices</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+      <div style="background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.15);border-radius:14px;padding:20px;">
+        <div style="font-size:1.6rem;margin-bottom:10px;">&#x1F7E2;</div>
+        <div style="font-weight:700;color:#00e5ff;margin-bottom:8px;">Low Traffic — Best Time to Travel</div>
+        <ul style="color:#aaa;font-size:.82rem;line-height:1.8;padding-left:16px;">
+          <li>Early morning (5 AM – 7 AM) is typically the best window</li>
+          <li>Late night (10 PM – 5 AM) has minimal congestion</li>
+          <li>Weekends generally have 30–40% less traffic</li>
+          <li>Use this time for long-distance travel</li>
+        </ul>
+      </div>
+      <div style="background:rgba(255,234,0,.05);border:1px solid rgba(255,234,0,.15);border-radius:14px;padding:20px;">
+        <div style="font-size:1.6rem;margin-bottom:10px;">&#x1F7E1;</div>
+        <div style="font-weight:700;color:#ffea00;margin-bottom:8px;">Moderate Traffic — Plan Ahead</div>
+        <ul style="color:#aaa;font-size:.82rem;line-height:1.8;padding-left:16px;">
+          <li>Add 15–20 minutes buffer to your travel time</li>
+          <li>Check alternate routes before leaving</li>
+          <li>Avoid peak hours: 8–10 AM and 5–8 PM</li>
+          <li>Use the Route Comparison feature for best path</li>
+        </ul>
+      </div>
+      <div style="background:rgba(255,145,0,.05);border:1px solid rgba(255,145,0,.15);border-radius:14px;padding:20px;">
+        <div style="font-size:1.6rem;margin-bottom:10px;">&#x1F7E0;</div>
+        <div style="font-weight:700;color:#ff9100;margin-bottom:8px;">High Traffic — Consider Alternatives</div>
+        <ul style="color:#aaa;font-size:.82rem;line-height:1.8;padding-left:16px;">
+          <li>Delay travel by 30–60 minutes if possible</li>
+          <li>Use public transport (Bus/Train) to avoid road congestion</li>
+          <li>Check if alternate district routes are available</li>
+          <li>Set a reminder to get notified when traffic clears</li>
+        </ul>
+      </div>
+      <div style="background:rgba(255,82,82,.05);border:1px solid rgba(255,82,82,.15);border-radius:14px;padding:20px;">
+        <div style="font-size:1.6rem;margin-bottom:10px;">&#x1F534;</div>
+        <div style="font-weight:700;color:#ff5252;margin-bottom:8px;">Severe Congestion — Avoid if Possible</div>
+        <ul style="color:#aaa;font-size:.82rem;line-height:1.8;padding-left:16px;">
+          <li>Strongly avoid this route — expect 2x+ travel time</li>
+          <li>Look for completely different route via another district</li>
+          <li>Consider postponing non-urgent travel</li>
+          <li>Emergency vehicles may be affected — stay alert</li>
+        </ul>
+      </div>
+      <div style="background:rgba(179,136,255,.05);border:1px solid rgba(179,136,255,.15);border-radius:14px;padding:20px;">
+        <div style="font-size:1.6rem;margin-bottom:10px;">&#x1F9E0;</div>
+        <div style="font-weight:700;color:#b388ff;margin-bottom:8px;">Using ML Predictions Effectively</div>
+        <ul style="color:#aaa;font-size:.82rem;line-height:1.8;padding-left:16px;">
+          <li>Fetch live traffic first to seed the prediction model</li>
+          <li>More fetches = better ML accuracy over time</li>
+          <li>30-min predictions are most accurate</li>
+          <li>2-hour predictions use time-of-day patterns</li>
+        </ul>
+      </div>
+      <div style="background:rgba(0,230,118,.05);border:1px solid rgba(0,230,118,.15);border-radius:14px;padding:20px;">
+        <div style="font-size:1.6rem;margin-bottom:10px;">&#x1F514;</div>
+        <div style="font-weight:700;color:#00e676;margin-bottom:8px;">Smart Reminder Usage</div>
+        <ul style="color:#aaa;font-size:.82rem;line-height:1.8;padding-left:16px;">
+          <li>Set "Low Traffic" reminder to know when road clears</li>
+          <li>Set "Heavy Traffic" reminder for commute routes</li>
+          <li>Emails arrive every 90 seconds for "Any Update"</li>
+          <li>Pause reminders when not needed to reduce emails</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <!-- Quick Stats -->
+  <div class="glass-card">
+    <div class="card-title">&#x1F4CA; Your Usage Statistics</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;" id="userQuickStats">
+      <div class="spinner"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end .page -->
+<div class="toast" id="toast"></div>
+
+<script>
+var stateData = {};
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  // Stop live traffic auto-refresh when leaving traffic tab
+  if (name !== 'traffic') stopAutoRefresh();
+  if (name === 'reminders') { loadReminders(); startReminderLivePolling(); }
+  if (name === 'history')   loadActivity();
+  if (name === 'tips')      loadUserQuickStats();
+}
+
+function showToast(msg, isErr) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  setTimeout(function(){ t.className = 'toast'; }, 4000);
+}
+
+function badgeHtml(level) {
+  var m = {Low:'bl',Moderate:'bm',High:'bh',Severe:'bs'};
+  return '<span class="badge '+(m[level]||'bm')+'">'+level+'</span>';
+}
+
+// Load states into all dropdowns
+function loadStates() {
+  fetch('/api/india_locations').then(function(r){return r.json();}).then(function(data){
+    stateData = data;
+    var states = Object.keys(data).sort();
+    ['tState','pState','rState'].forEach(function(id){
+      var sel = document.getElementById(id);
+      if (!sel) return;
+      sel.innerHTML = '<option value="">-- Select State --</option>' +
+        states.map(function(s){return '<option value="'+s+'">'+s+'</option>';}).join('');
+    });
+  });
+}
+
+// ===================== PREDICT TAB CASCADING =====================
+function onPredictStateChange() {
+  var state = document.getElementById('pState').value;
+  var distSel = document.getElementById('pDistrict');
+  var modeSel = document.getElementById('pMode');
+  distSel.innerHTML = '<option value="">-- Select District --</option>';
+  distSel.disabled = !state;
+  modeSel.value = ''; modeSel.disabled = true;
+  document.getElementById('pWithinRow').style.display = 'none';
+  document.getElementById('pOutsideRow').style.display = 'none';
+  document.getElementById('predictResult').style.display = 'none';
+  if (!state) return;
+  fetch('/api/districts/' + encodeURIComponent(state))
+    .then(function(r){return r.json();}).then(function(districts){
+      distSel.innerHTML = '<option value="">-- Select District --</option>' +
+        districts.map(function(d){return '<option value="'+d+'">'+d+'</option>';}).join('');
+    });
+}
+
+function onPredictDistrictChange() {
+  var modeSel = document.getElementById('pMode');
+  modeSel.disabled = !document.getElementById('pDistrict').value;
+  modeSel.value = '';
+  document.getElementById('pWithinRow').style.display = 'none';
+  document.getElementById('pOutsideRow').style.display = 'none';
+}
+
+function onPredictModeChange() {
+  var state    = document.getElementById('pState').value;
+  var district = document.getElementById('pDistrict').value;
+  var mode     = document.getElementById('pMode').value;
+  document.getElementById('pWithinRow').style.display  = 'none';
+  document.getElementById('pOutsideRow').style.display = 'none';
+  document.getElementById('predictResult').style.display = 'none';
+  if (!mode) return;
+  if (mode === 'within') {
+    document.getElementById('pWithinRow').style.display = 'block';
+    fetch('/api/district_cities/' + encodeURIComponent(state) + '/' + encodeURIComponent(district))
+      .then(function(r){return r.json();}).then(function(cities){
+        var opts = '<option value="">-- Select --</option>' +
+          cities.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+        var s = document.getElementById('pSrcWithin');
+        var d = document.getElementById('pDstWithin');
+        s.innerHTML = opts; s.disabled = false;
+        d.innerHTML = opts; d.disabled = false;
+      });
+  } else {
+    document.getElementById('pOutsideRow').style.display = 'block';
+    fetch('/api/districts/' + encodeURIComponent(state))
+      .then(function(r){return r.json();}).then(function(districts){
+        var opts = '<option value="">-- Select District --</option>' +
+          districts.map(function(d){return '<option value="'+d+'">'+d+'</option>';}).join('');
+        var sd = document.getElementById('pSrcDistrict');
+        var dd = document.getElementById('pDstDistrict');
+        sd.innerHTML = opts; sd.disabled = false;
+        dd.innerHTML = opts; dd.disabled = false;
+      });
+  }
+}
+
+function loadPredictOutsideCities(which) {
+  var state    = document.getElementById('pState').value;
+  var distId   = which === 'src' ? 'pSrcDistrict' : 'pDstDistrict';
+  var cityId   = which === 'src' ? 'pSrcCity'     : 'pDstCity';
+  var district = document.getElementById(distId).value;
+  if (!district) return;
+  fetch('/api/district_cities/' + encodeURIComponent(state) + '/' + encodeURIComponent(district))
+    .then(function(r){return r.json();}).then(function(cities){
+      var sel = document.getElementById(cityId);
+      sel.innerHTML = '<option value="">-- Select City --</option>' +
+        cities.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+      sel.disabled = false;
+    });
+}
+
+// ===================== REMINDER TAB CASCADING =====================
+function onReminderStateChange() {
+  var state = document.getElementById('rState').value;
+  var distSel = document.getElementById('rDistrict');
+  var modeSel = document.getElementById('rMode');
+  distSel.innerHTML = '<option value="">-- Select District --</option>';
+  distSel.disabled = !state;
+  modeSel.value = ''; modeSel.disabled = true;
+  document.getElementById('rWithinRow').style.display  = 'none';
+  document.getElementById('rOutsideRow').style.display = 'none';
+  if (!state) return;
+  fetch('/api/districts/' + encodeURIComponent(state))
+    .then(function(r){return r.json();}).then(function(districts){
+      distSel.innerHTML = '<option value="">-- Select District --</option>' +
+        districts.map(function(d){return '<option value="'+d+'">'+d+'</option>';}).join('');
+    });
+}
+
+function onReminderDistrictChange() {
+  var modeSel = document.getElementById('rMode');
+  modeSel.disabled = !document.getElementById('rDistrict').value;
+  modeSel.value = '';
+  document.getElementById('rWithinRow').style.display  = 'none';
+  document.getElementById('rOutsideRow').style.display = 'none';
+}
+
+function onReminderModeChange() {
+  var state    = document.getElementById('rState').value;
+  var district = document.getElementById('rDistrict').value;
+  var mode     = document.getElementById('rMode').value;
+  document.getElementById('rWithinRow').style.display  = 'none';
+  document.getElementById('rOutsideRow').style.display = 'none';
+  if (!mode) return;
+  if (mode === 'within') {
+    document.getElementById('rWithinRow').style.display = 'block';
+    fetch('/api/district_cities/' + encodeURIComponent(state) + '/' + encodeURIComponent(district))
+      .then(function(r){return r.json();}).then(function(cities){
+        var opts = '<option value="">-- Select --</option>' +
+          cities.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+        var s = document.getElementById('rSrcWithin');
+        var d = document.getElementById('rDstWithin');
+        s.innerHTML = opts; s.disabled = false;
+        d.innerHTML = opts; d.disabled = false;
+      });
+  } else {
+    document.getElementById('rOutsideRow').style.display = 'block';
+    fetch('/api/districts/' + encodeURIComponent(state))
+      .then(function(r){return r.json();}).then(function(districts){
+        var opts = '<option value="">-- Select District --</option>' +
+          districts.map(function(d){return '<option value="'+d+'">'+d+'</option>';}).join('');
+        var sd = document.getElementById('rSrcDistrict');
+        var dd = document.getElementById('rDstDistrict');
+        sd.innerHTML = opts; sd.disabled = false;
+        dd.innerHTML = opts; dd.disabled = false;
+      });
+  }
+}
+
+function loadReminderOutsideCities(which) {
+  var state    = document.getElementById('rState').value;
+  var distId   = which === 'src' ? 'rSrcDistrict' : 'rDstDistrict';
+  var cityId   = which === 'src' ? 'rSrcCity'     : 'rDstCity';
+  var district = document.getElementById(distId).value;
+  if (!district) return;
+  fetch('/api/district_cities/' + encodeURIComponent(state) + '/' + encodeURIComponent(district))
+    .then(function(r){return r.json();}).then(function(cities){
+      var sel = document.getElementById(cityId);
+      sel.innerHTML = '<option value="">-- Select City --</option>' +
+        cities.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+      sel.disabled = false;
+    });
+}
+
+// ---- Live Traffic tab cascading selects ----
+function onStateChange() {
+  var state = document.getElementById('tState').value;
+  var distSel = document.getElementById('tDistrict');
+  var modeSel = document.getElementById('tMode');
+  distSel.innerHTML = '<option value="">-- Select District --</option>';
+  distSel.disabled = !state;
+  modeSel.value = ''; modeSel.disabled = true;
+  document.getElementById('withinRow').style.display  = 'none';
+  document.getElementById('outsideRow').style.display = 'none';
+  document.getElementById('trafficResult').style.display = 'none';
+  if (!state) return;
+  fetch('/api/districts/' + encodeURIComponent(state))
+    .then(function(r){return r.json();}).then(function(districts){
+      distSel.innerHTML = '<option value="">-- Select District --</option>' +
+        districts.map(function(d){return '<option value="'+d+'">'+d+'</option>';}).join('');
+    });
+}
+
+function onDistrictChange() {
+  var modeSel = document.getElementById('tMode');
+  modeSel.disabled = !document.getElementById('tDistrict').value;
+  modeSel.value = '';
+  document.getElementById('withinRow').style.display  = 'none';
+  document.getElementById('outsideRow').style.display = 'none';
+  document.getElementById('trafficResult').style.display = 'none';
+}
+
+function onModeChange() {
+  var state    = document.getElementById('tState').value;
+  var district = document.getElementById('tDistrict').value;
+  var mode     = document.getElementById('tMode').value;
+  document.getElementById('withinRow').style.display  = 'none';
+  document.getElementById('outsideRow').style.display = 'none';
+  document.getElementById('trafficResult').style.display = 'none';
+  if (!mode) return;
+
+  if (mode === 'within') {
+    document.getElementById('withinRow').style.display = 'block';
+    fetch('/api/district_cities/' + encodeURIComponent(state) + '/' + encodeURIComponent(district))
+      .then(function(r){return r.json();}).then(function(cities){
+        var opts = '<option value="">-- Select --</option>' +
+          cities.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+        var s = document.getElementById('tSrcWithin');
+        var d = document.getElementById('tDstWithin');
+        s.innerHTML = opts; s.disabled = false;
+        d.innerHTML = opts; d.disabled = false;
+      });
+  } else {
+    document.getElementById('outsideRow').style.display = 'block';
+    fetch('/api/districts/' + encodeURIComponent(state))
+      .then(function(r){return r.json();}).then(function(districts){
+        var opts = '<option value="">-- Select District --</option>' +
+          districts.map(function(d){return '<option value="'+d+'">'+d+'</option>';}).join('');
+        var sd = document.getElementById('tSrcDistrict');
+        var dd = document.getElementById('tDstDistrict');
+        sd.innerHTML = opts; sd.disabled = false;
+        dd.innerHTML = opts; dd.disabled = false;
+      });
+  }
+}
+
+function loadOutsideCities(which) {
+  var state    = document.getElementById('tState').value;
+  var distId   = which === 'src' ? 'tSrcDistrict' : 'tDstDistrict';
+  var cityId   = which === 'src' ? 'tSrcCity'     : 'tDstCity';
+  var district = document.getElementById(distId).value;
+  if (!district) return;
+  fetch('/api/district_cities/' + encodeURIComponent(state) + '/' + encodeURIComponent(district))
+    .then(function(r){return r.json();}).then(function(cities){
+      var sel = document.getElementById(cityId);
+      sel.innerHTML = '<option value="">-- Select City --</option>' +
+        cities.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+      sel.disabled = false;
+    });
+}
+
+// For predict/reminder tabs (unchanged)
+function loadCities(stateId, srcId, dstId) {
+  var state = document.getElementById(stateId).value;
+  var cities = state && stateData[state] ? stateData[state].sort() : [];
+  var opts = '<option value="">-- Select --</option>' +
+    cities.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+  var srcSel = document.getElementById(srcId);
+  var dstSel = document.getElementById(dstId);
+  if (srcSel) { srcSel.innerHTML = opts; srcSel.disabled = !state; }
+  if (dstSel) { dstSel.innerHTML = opts; dstSel.disabled = !state; }
+}
+
+// FETCH LIVE TRAFFIC
+function fetchTraffic(mode) {
+  var state = document.getElementById('tState').value;
+  var src, dst;
+  if (mode === 'within') {
+    src = document.getElementById('tSrcWithin').value;
+    dst = document.getElementById('tDstWithin').value;
+  } else {
+    src = document.getElementById('tSrcCity').value;
+    dst = document.getElementById('tDstCity').value;
+  }
+  if (!src || !dst) { showToast('Please select source and destination.', true); return; }
+  if (src === dst)  { showToast('Source and destination cannot be the same.', true); return; }
+
+  var btnId = mode === 'within' ? 'fetchBtnWithin' : 'fetchBtnOutside';
+  var btn = document.getElementById(btnId);
+  btn.disabled = true; btn.textContent = 'Fetching...';
+  document.getElementById('trafficResult').style.display = 'none';
+
+  fetch('/api/fetch_route_traffic', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({source: src, destination: dst, state: state, district: document.getElementById('tDistrict').value || ''})
+  }).then(function(r){return r.json();}).then(function(d){
+    btn.disabled = false; btn.textContent = '\uD83D\uDCE1 Fetch Live Traffic';
+    if (d.error) { showToast(d.error, true); return; }
+    document.getElementById('routeTitle').innerHTML =
+      '\uD83D\uDDFA\uFE0F ' + d.source + ' &rarr; ' + d.destination +
+      ' <span style="font-size:.78rem;color:#555;font-weight:400;margin-left:8px">'+d.timestamp+'</span>' +
+      ' <span style="font-size:.7rem;padding:2px 10px;border-radius:10px;margin-left:8px;background:'+(d.data_source==='TomTom Live'?'rgba(0,230,118,.15)':'rgba(255,145,0,.15)')+';color:'+(d.data_source==='TomTom Live'?'#00e676':'#ff9100')+';">'+(d.data_source==='TomTom Live'?'&#x1F7E2; TomTom Live Data':'&#x1F7E1; Time-based Estimate')+'</span>';
+    renderMap(d);
+    renderRouteCards(d);
+    // Store for share/download/reminder
+    _lastRouteData = d;
+    // Show quick predict and quick reminder cards
+    var qpc = document.getElementById('quickPredictCard');
+    var qrl = document.getElementById('quickPredictRoute');
+    if (qpc && qrl) { qpc.style.display = 'block'; qrl.textContent = d.source + ' \u2192 ' + d.destination; }
+    var qrc = document.getElementById('quickReminderCard');
+    var qrr = document.getElementById('quickReminderRoute');
+    if (qrc && qrr) { qrc.style.display = 'block'; qrr.textContent = d.source + ' \u2192 ' + d.destination; }
+    // Start auto-refresh for this route
+    startAutoRefresh(src, dst, state);
+    showToast('Live traffic fetched \u2014 ' + d.routes.length + ' route(s) found!');
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = '\uD83D\uDCE1 Fetch Live Traffic';
+    showToast('Failed to fetch traffic. Check your connection.', true);
+  });
+}
+
+// MAP instance
+var leafletMap = null;
+var mapLayers  = [];
+
+// PREDICT TRAFFIC
+
+function congestionColor(level) {
+  return {Low:'#00e676', Moderate:'#ffea00', High:'#ff9100', Severe:'#ff5252'}[level] || '#00e5ff';
+}
+
+function renderMap(d) {
+  // Destroy old map if exists
+  if (leafletMap) { leafletMap.remove(); leafletMap = null; }
+  mapLayers = [];
+
+  // Make result visible FIRST so the map div has dimensions
+  document.getElementById('trafficResult').style.display = 'block';
+
+  leafletMap = L.map('routeMap', {zoomControl: true});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 18
+  }).addTo(leafletMap);
+
+  var allBounds = [];
+
+  d.routes.forEach(function(rt, i) {
+    if (!rt.geometry || !rt.geometry.length) return;
+    var color   = rt.color;
+    var weight  = rt.is_best ? 7 : 4;
+    var opacity = rt.is_best ? 1.0 : 0.65;
+    var dash    = rt.is_best ? null : '10,7';
+
+    var poly = L.polyline(rt.geometry, {
+      color: color, weight: weight, opacity: opacity,
+      dashArray: dash, lineJoin: 'round'
+    }).addTo(leafletMap);
+
+    poly.bindPopup(
+      '<div style="font-family:Poppins,sans-serif;min-width:180px">' +
+      '<b style="color:'+color+'">'+rt.label+'</b><br>' +
+      '<span style="font-size:.82rem">'+rt.distance_km+' km &bull; '+rt.congested_min+' min</span><br>' +
+      '<span style="font-size:.78rem;color:#888">'+rt.congestion_level+' traffic &bull; '+rt.traffic_volume+' veh/hr</span>' +
+      '</div>'
+    );
+    mapLayers.push(poly);
+    rt.geometry.forEach(function(c){ allBounds.push(c); });
+  });
+
+  // Custom markers
+  var srcIcon = L.divIcon({
+    html: '<div style="background:#00e5ff;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 10px #00e5ff,0 0 20px #00e5ff44"></div>',
+    className: '', iconSize: [16,16], iconAnchor: [8,8]
+  });
+  var dstIcon = L.divIcon({
+    html: '<div style="background:#ff5252;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 10px #ff5252,0 0 20px #ff525244"></div>',
+    className: '', iconSize: [16,16], iconAnchor: [8,8]
+  });
+
+  L.marker([d.src_lat, d.src_lon], {icon: srcIcon})
+    .addTo(leafletMap)
+    .bindPopup('<b style="color:#00e5ff">'+d.source+'</b><br><span style="font-size:.78rem">Start</span>');
+  L.marker([d.dst_lat, d.dst_lon], {icon: dstIcon})
+    .addTo(leafletMap)
+    .bindPopup('<b style="color:#ff5252">'+d.destination+'</b><br><span style="font-size:.78rem">End</span>');
+
+  // Always include both markers in bounds
+  allBounds.push([d.src_lat, d.src_lon]);
+  allBounds.push([d.dst_lat, d.dst_lon]);
+
+  // Force map to recalculate size, then fit bounds
+  setTimeout(function(){
+    leafletMap.invalidateSize();
+    if (allBounds.length) {
+      leafletMap.fitBounds(allBounds, {padding: [50, 50]});
+    }
+  }, 150);
+
+  // Legend
+  var legend = document.getElementById('mapLegend');
+  legend.innerHTML = d.routes.map(function(rt){
+    return '<div class="legend-item">' +
+      '<div class="legend-dot" style="background:'+rt.color+';width:24px;height:'+(rt.is_best?5:3)+'px"></div>' +
+      '<span>'+rt.label+' ('+rt.distance_km+' km)</span>' +
+    '</div>';
+  }).join('') +
+  '<div class="legend-item"><div style="width:12px;height:12px;border-radius:50%;background:#00e5ff;box-shadow:0 0 6px #00e5ff"></div><span>'+d.source+'</span></div>' +
+  '<div class="legend-item"><div style="width:12px;height:12px;border-radius:50%;background:#ff5252;box-shadow:0 0 6px #ff5252"></div><span>'+d.destination+'</span></div>';
+}
+
+function renderRouteCards(d) {
+  var grid = document.getElementById('routesGrid');
+  grid.innerHTML = d.routes.map(function(rt) {
+    var cColor = congestionColor(rt.congestion_level);
+    var vehicles = rt.vehicle_etas.map(function(v){
+      return '<div class="vehicle-row">' +
+        '<div class="vehicle-left">' +
+          '<span class="vehicle-icon">'+v.icon+'</span>' +
+          '<span class="vehicle-name">'+v.name+'</span>' +
+        '</div>' +
+        '<div class="vehicle-right">' +
+          '<div class="vehicle-time">'+v.duration_str+'</div>' +
+          '<div class="vehicle-speed">'+v.speed_kmh+' km/h</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="route-card'+(rt.is_best?' best-route':'')+'" style="border-color:'+rt.color+'33">' +
+      '<div class="route-header">' +
+        '<div class="route-label" style="color:'+rt.color+'">'+
+          '<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+rt.color+';margin-right:8px;vertical-align:middle"></span>'+
+          rt.label+
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;">' +
+          (rt.is_best ? '<span class="best-tag">&#x2705; Best</span>' : '') +
+          '<span style="font-size:.65rem;padding:2px 8px;border-radius:10px;background:'+(rt.data_source==='TomTom Live'?'rgba(0,230,118,.15)':'rgba(255,145,0,.15)')+';color:'+(rt.data_source==='TomTom Live'?'#00e676':'#ff9100')+';border:1px solid '+(rt.data_source==='TomTom Live'?'rgba(0,230,118,.3)':'rgba(255,145,0,.3)')+';">'+(rt.data_source==='TomTom Live'?'&#x1F7E2; Live':'&#x1F7E1; Estimated')+'</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="route-stats">' +
+        '<div class="stat-item"><div class="stat-label">Distance</div><div class="stat-value">'+rt.distance_km+' km</div></div>' +
+        '<div class="stat-item"><div class="stat-label">With Traffic</div><div class="stat-value">'+rt.congested_min+' min</div></div>' +
+        '<div class="stat-item"><div class="stat-label">Free Flow</div><div class="stat-value">'+rt.free_flow_min+' min</div></div>' +
+        '<div class="stat-item"><div class="stat-label">Traffic</div><div class="stat-value" style="color:'+cColor+'">'+
+          '<span class="badge" style="background:'+cColor+'22;color:'+cColor+';border:1px solid '+cColor+'44;font-size:.7rem">'+rt.congestion_level+'</span>'+
+        '</div></div>' +
+        '<div class="stat-item"><div class="stat-label">Volume</div><div class="stat-value">'+rt.traffic_volume+' veh/hr</div></div>' +
+        '<div class="stat-item"><div class="stat-label">Avg Speed</div><div class="stat-value">'+rt.speed_kmh+' km/h</div></div>' +
+      '</div>' +
+      '<div class="vehicles-title">&#x1F552; Travel Time by Vehicle</div>' +
+      vehicles +
+    '</div>';
+  }).join('');
+}
+
+// PREDICT TRAFFIC — supports within/outside district modes + quick predict
+function predictTraffic(mode) {
+  var state = document.getElementById('pState').value;
+  var src, dst;
+  if (mode === 'within') {
+    src = document.getElementById('pSrcWithin').value;
+    dst = document.getElementById('pDstWithin').value;
+  } else {
+    src = document.getElementById('pSrcCity').value;
+    dst = document.getElementById('pDstCity').value;
+  }
+  if (!state || !src || !dst) { showToast('Please select state, source and destination.', true); return; }
+  if (src === dst) { showToast('Source and destination cannot be the same.', true); return; }
+  var btnId = mode === 'within' ? 'predictBtnWithin' : 'predictBtnOutside';
+  var btn = document.getElementById(btnId);
+  btn.disabled = true; btn.textContent = 'Predicting...';
+  document.getElementById('predictResult').style.display = 'none';
+  _runPrediction(src, dst, state, btn, '\uD83D\uDD2E Predict Traffic');
+}
+
+function quickPredict() {
+  if (!_lastRouteData) { showToast('Fetch a route first from Live Traffic tab.', true); return; }
+  var btn = document.getElementById('quickPredictBtn');
+  btn.disabled = true; btn.textContent = 'Predicting...';
+  document.getElementById('predictResult').style.display = 'none';
+  _runPrediction(_lastRouteData.source, _lastRouteData.destination, _lastRouteData.state || '', btn, '\uD83D\uDD2E Predict Last Route');
+}
+
+// ===================== PREDICTION ENGINE =====================
+var _predData = null; // stores full prediction API response
+
+function _runPrediction(src, dst, state, btn, btnLabel) {
+  fetch('/api/predict_route_traffic', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({source:src, destination:dst, state:state,
+      district: document.getElementById('pDistrict') ? document.getElementById('pDistrict').value : ''})
+  }).then(function(r){return r.json();}).then(function(d){
+    btn.disabled = false; btn.textContent = btnLabel;
+    if (d.error) { showToast(d.error, true); return; }
+    _predData = d;
+    // Show disclaimer first, then render
+    showPredDisclaimer(d);
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = btnLabel;
+    showToast('Prediction failed. Try fetching live traffic first.', true);
+  });
+}
+
+function showPredDisclaimer(d) {
+  // Remove existing disclaimer if any
+  var existing = document.getElementById('predDisclaimer');
+  if (existing) existing.remove();
+
+  var overlay = document.createElement('div');
+  overlay.id = 'predDisclaimer';
+  overlay.className = 'disclaimer-overlay';
+  overlay.innerHTML =
+    '<div class="disclaimer-box">' +
+      '<div style="font-size:2rem;margin-bottom:12px;">&#x26A0;&#xFE0F;</div>' +
+      '<div style="color:#ffea00;font-size:1.1rem;font-weight:700;margin-bottom:12px;">Prediction Disclaimer</div>' +
+      '<p style="color:#aaa;font-size:.85rem;line-height:1.7;margin-bottom:20px;">' +
+        'These predictions are generated using <strong style="color:#fff;">historical traffic patterns</strong> and a <strong style="color:#fff;">Random Forest ML model</strong> trained on past data for this route.<br><br>' +
+        '<span style="color:#ff9100;">&#x26A0; Live traffic conditions may vary significantly</span> due to accidents, weather, events, or road closures. Use this as a guide, not a guarantee.' +
+      '</p>' +
+      '<div style="display:flex;gap:10px;justify-content:center;">' +
+        '<button onclick="closePredDisclaimer(true)" style="background:linear-gradient(90deg,#00e5ff,#1e88e5);color:#fff;border:none;padding:10px 28px;border-radius:30px;font-weight:600;cursor:pointer;font-size:.88rem;">&#x2705; I Understand</button>' +
+        '<button onclick="closePredDisclaimer(false)" style="background:transparent;border:1px solid #555;color:#aaa;padding:10px 20px;border-radius:30px;cursor:pointer;font-size:.88rem;">Cancel</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+}
+
+function closePredDisclaimer(proceed) {
+  var el = document.getElementById('predDisclaimer');
+  if (el) el.remove();
+  if (proceed && _predData) renderPredictionUI(_predData);
+}
+
+function renderPredictionUI(d) {
+  var res = document.getElementById('predictResult');
+  res.style.display = 'block';
+  var cur   = d.current;
+  var preds = d.predictions;
+  var colorMap = {Low:'#00e676', Moderate:'#ffea00', High:'#ff9100', Severe:'#ff5252'};
+  var bgMap    = {Low:'rgba(0,230,118,.08)', Moderate:'rgba(255,234,0,.08)', High:'rgba(255,145,0,.08)', Severe:'rgba(255,82,82,.08)'};
+
+  var srcBadge = d.data_source === 'TomTom Live'
+    ? '<span style="font-size:.7rem;padding:2px 10px;border-radius:10px;background:rgba(0,230,118,.15);color:#00e676;margin-left:8px;">&#x1F7E2; TomTom Live</span>'
+    : '<span style="font-size:.7rem;padding:2px 10px;border-radius:10px;background:rgba(255,145,0,.15);color:#ff9100;margin-left:8px;">&#x1F7E1; Estimated</span>';
+
+  // Build departure comparison table
+  var depRows = [
+    {label:'Now',       mins:0,   p:{volume:cur.volume, speed:cur.speed, level:cur.level}},
+    {label:'+30 min',   mins:30,  p:preds['30min']},
+    {label:'+1 hour',   mins:60,  p:preds['1hour']},
+    {label:'+2 hours',  mins:120, p:preds['2hours']},
+    {label:'+3 hours',  mins:180, p:interpolatePred(preds, 180)},
+  ];
+  // Find best departure
+  var bestIdx = 0;
+  depRows.forEach(function(r,i){ if(r.p.volume < depRows[bestIdx].p.volume) bestIdx = i; });
+
+  var depTableRows = depRows.map(function(r, i){
+    var c = colorMap[r.p.level] || '#00e5ff';
+    var isBest = (i === bestIdx);
+    return '<tr class="'+(isBest?'best-dep':'')+'">' +
+      '<td style="font-weight:'+(isBest?'700':'400')+';">'+(isBest?'&#x2B50; ':'')+r.label+'</td>' +
+      '<td><span class="badge" style="background:'+c+'22;color:'+c+';border:1px solid '+c+'44;">'+r.p.level+'</span></td>' +
+      '<td style="color:#fff;font-weight:600;">'+r.p.volume+' veh/hr</td>' +
+      '<td style="color:#aaa;">'+r.p.speed+' km/h</td>' +
+      (isBest ? '<td style="color:#00e676;font-weight:700;">&#x2705; Best</td>' : '<td></td>') +
+    '</tr>';
+  }).join('');
+
+  res.innerHTML =
+    '<div class="glass-card">' +
+      '<div class="card-title">\uD83E\uDDE0 '+d.source+' &rarr; '+d.destination+srcBadge+'</div>' +
+      '<div style="background:rgba(255,234,0,.06);border:1px solid rgba(255,234,0,.2);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:.78rem;color:#ffea00;">'+
+        '&#x26A0;&#xFE0F; Predictions use historical ML patterns. Live traffic may vary. &nbsp;'+
+        '<span style="color:#555;font-size:.72rem;">'+d.note+'</span>'+
+      '</div>' +
+
+      // Current conditions
+      '<div style="margin-bottom:20px;">' +
+        '<div style="font-size:.82rem;color:#aaa;margin-bottom:8px;">&#x1F4CD; Current Conditions</div>' +
+        '<div class="result-card">' +
+          badgeHtml(cur.level) +
+          '<div class="meta-row">' +
+            '<div class="meta-item">Volume: <span>'+cur.volume+' veh/hr</span></div>' +
+            '<div class="meta-item">Speed: <span>'+cur.speed+' km/h</span></div>' +
+            '<div class="meta-item">Data Points: <span>'+d.data_points+'</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      // Slider section
+      '<div style="font-size:.82rem;color:#aaa;margin-bottom:12px;">&#x1F552; Predict at Any Time — drag the slider</div>' +
+      '<div class="pred-slider-wrap">' +
+        '<input type="range" id="predSlider" min="0" max="180" value="0" step="5" oninput="updateSliderPred(this.value)">' +
+        '<div class="slider-labels">' +
+          '<span>Now</span><span>+30m</span><span>+1h</span><span>+1.5h</span><span>+2h</span><span>+2.5h</span><span>+3h</span>' +
+        '</div>' +
+      '</div>' +
+
+      // Live prediction card (updates with slider)
+      '<div id="sliderPredCard" style="margin-bottom:20px;"></div>' +
+
+      // Best time recommendation
+      '<div style="font-size:.82rem;color:#aaa;margin-bottom:10px;">&#x1F3AF; Best Time to Travel</div>' +
+      '<div style="background:rgba(0,230,118,.07);border:1px solid rgba(0,230,118,.25);border-radius:12px;padding:16px;margin-bottom:20px;">' +
+        '<div style="font-size:.95rem;font-weight:700;color:#00e676;margin-bottom:6px;">&#x2B50; Leave '+depRows[bestIdx].label+'</div>' +
+        '<div style="font-size:.82rem;color:#aaa;">Predicted volume: <strong style="color:#fff;">'+depRows[bestIdx].p.volume+' veh/hr</strong> &bull; '+depRows[bestIdx].p.level+' traffic</div>' +
+      '</div>' +
+
+      // Departure comparison table
+      '<div style="font-size:.82rem;color:#aaa;margin-bottom:10px;">&#x1F4CB; Departure Comparison</div>' +
+      '<div style="overflow-x:auto;border-radius:10px;border:1px solid rgba(255,255,255,.07);">' +
+        '<table class="dep-table">' +
+          '<thead><tr><th>Depart</th><th>Traffic</th><th>Volume</th><th>Speed</th><th></th></tr></thead>' +
+          '<tbody>'+depTableRows+'</tbody>' +
+        '</table>' +
+      '</div>' +
+
+      '<div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">' +
+        '<button onclick="setReminderFromResult()" style="background:rgba(255,234,0,.1);border:1px solid rgba(255,234,0,.3);color:#ffea00;padding:7px 16px;border-radius:20px;cursor:pointer;font-size:.8rem;font-weight:600;">&#x1F514; Set Reminder</button>' +
+        '<button onclick="downloadReport()" style="background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.3);color:#00e676;padding:7px 16px;border-radius:20px;cursor:pointer;font-size:.8rem;font-weight:600;">&#x1F4E5; Download Report</button>' +
+        '<button onclick="showPredDisclaimer(_predData)" style="background:rgba(255,234,0,.08);border:1px solid rgba(255,234,0,.2);color:#ffea00;padding:7px 16px;border-radius:20px;cursor:pointer;font-size:.8rem;">&#x26A0;&#xFE0F; View Disclaimer</button>' +
+      '</div>' +
+    '</div>';
+
+  // Init slider card
+  updateSliderPred(0);
+  showToast('Prediction ready — drag the slider to explore any time!');
+}
+
+function interpolatePred(preds, mins) {
+  // Linear interpolation beyond 2 hours using trend
+  var p1 = preds['1hour'];
+  var p2 = preds['2hours'];
+  var factor = (mins - 60) / 60; // how many hours beyond 1hr
+  var vol = Math.max(200, Math.min(7000, Math.round(p1.volume + (p2.volume - p1.volume) * factor)));
+  var spd = Math.max(5, Math.round((p1.speed + (p2.speed - p1.speed) * factor) * 10) / 10);
+  var level = vol < 2000 ? 'Low' : vol < 4000 ? 'Moderate' : vol < 5500 ? 'High' : 'Severe';
+  return {volume: vol, speed: spd, level: level, method: 'interpolated'};
+}
+
+function updateSliderPred(mins) {
+  mins = parseInt(mins);
+  if (!_predData) return;
+  var cur   = _predData.current;
+  var preds = _predData.predictions;
+  var colorMap = {Low:'#00e676', Moderate:'#ffea00', High:'#ff9100', Severe:'#ff5252'};
+  var bgMap    = {Low:'rgba(0,230,118,.08)', Moderate:'rgba(255,234,0,.08)', High:'rgba(255,145,0,.08)', Severe:'rgba(255,82,82,.08)'};
+
+  // Interpolate prediction at exact minute
+  var p;
+  if (mins === 0) {
+    p = {volume: cur.volume, speed: cur.speed, level: cur.level, method: 'current'};
+  } else if (mins <= 30) {
+    var t = mins / 30;
+    var v = Math.round(cur.volume + (preds['30min'].volume - cur.volume) * t);
+    var s = Math.round((cur.speed + (preds['30min'].speed - cur.speed) * t) * 10) / 10;
+    var l = v < 2000 ? 'Low' : v < 4000 ? 'Moderate' : v < 5500 ? 'High' : 'Severe';
+    p = {volume: v, speed: s, level: l, method: preds['30min'].method};
+  } else if (mins <= 60) {
+    var t = (mins - 30) / 30;
+    var v = Math.round(preds['30min'].volume + (preds['1hour'].volume - preds['30min'].volume) * t);
+    var s = Math.round((preds['30min'].speed + (preds['1hour'].speed - preds['30min'].speed) * t) * 10) / 10;
+    var l = v < 2000 ? 'Low' : v < 4000 ? 'Moderate' : v < 5500 ? 'High' : 'Severe';
+    p = {volume: v, speed: s, level: l, method: preds['1hour'].method};
+  } else if (mins <= 120) {
+    var t = (mins - 60) / 60;
+    var v = Math.round(preds['1hour'].volume + (preds['2hours'].volume - preds['1hour'].volume) * t);
+    var s = Math.round((preds['1hour'].speed + (preds['2hours'].speed - preds['1hour'].speed) * t) * 10) / 10;
+    var l = v < 2000 ? 'Low' : v < 4000 ? 'Moderate' : v < 5500 ? 'High' : 'Severe';
+    p = {volume: v, speed: s, level: l, method: preds['2hours'].method};
+  } else {
+    p = interpolatePred(preds, mins);
+  }
+
+  var c  = colorMap[p.level] || '#00e5ff';
+  var bg = bgMap[p.level]    || 'rgba(0,229,255,.08)';
+  var timeLabel = mins === 0 ? 'Right Now' : 'In ' + (mins >= 60 ? Math.floor(mins/60)+'h '+(mins%60?mins%60+'m':'') : mins+'m');
+
+  // Update slider track color
+  var slider = document.getElementById('predSlider');
+  if (slider) {
+    var pct = (mins / 180) * 100;
+    slider.style.background = 'linear-gradient(90deg, '+c+' 0%, '+c+' '+pct+'%, rgba(255,255,255,.1) '+pct+'%, rgba(255,255,255,.1) 100%)';
+  }
+
+  var card = document.getElementById('sliderPredCard');
+  if (!card) return;
+  card.innerHTML =
+    '<div class="live-pred-card" style="background:'+bg+';border-color:'+c+';">' +
+      '<div style="font-size:.8rem;color:#aaa;margin-bottom:8px;">&#x1F552; '+timeLabel+'</div>' +
+      '<div class="live-pred-vol" style="color:'+c+';">'+p.volume+'</div>' +
+      '<div style="font-size:.75rem;color:#666;margin-bottom:10px;">vehicles / hour</div>' +
+      '<div style="margin-bottom:12px;">'+badgeHtml(p.level)+'</div>' +
+      // Mini congestion bar
+      '<div style="background:rgba(255,255,255,.06);border-radius:4px;height:6px;margin-bottom:12px;overflow:hidden;">' +
+        '<div style="width:'+Math.min(100,Math.round((p.volume/7000)*100))+'%;height:100%;background:'+c+';border-radius:4px;transition:width .3s;"></div>' +
+      '</div>' +
+      '<div class="live-pred-meta">' +
+        '<div class="live-pred-meta-item"><div class="live-pred-meta-label">Speed</div><div class="live-pred-meta-val" style="color:'+c+';">'+p.speed+' km/h</div></div>' +
+        '<div class="live-pred-meta-item"><div class="live-pred-meta-label">Congestion</div><div class="live-pred-meta-val" style="color:'+c+';">'+Math.min(100,Math.round((p.volume/7000)*100))+'%</div></div>' +
+        '<div class="live-pred-meta-item"><div class="live-pred-meta-label">Model</div><div class="live-pred-meta-val" style="color:#555;font-size:.72rem;">'+p.method+'</div></div>' +
+      '</div>' +
+    '</div>';
+}
+
+// REMINDERS
+function loadReminders() {
+  fetch('/api/reminders').then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function(rows){
+    var container = document.getElementById('remindersTable');
+    var nl = {low:'\uD83D\uDFE2 Low Traffic',heavy:'\uD83D\uDD34 Heavy Traffic',any:'\uD83D\uDD35 Any Update'};
+    // Handle error response or non-array
+    if (!Array.isArray(rows)) {
+      container.innerHTML = '<div class="empty-state">No reminders set yet.</div>';
+      return;
+    }
+    if (!rows.length) { container.innerHTML = '<div class="empty-state">No reminders set yet.</div>'; return; }
+    container.innerHTML =
+      '<div style="overflow-x:auto"><table class="glass-table"><thead><tr>' +
+      '<th>Route</th><th>Notify When</th><th>Status</th><th>Created</th><th>Actions</th>' +
+      '</tr></thead><tbody>' +
+      rows.map(function(r){
+        return '<tr>' +
+          '<td>'+r.source+' &rarr; '+r.destination+'</td>' +
+          '<td>'+(nl[r.notify_on]||r.notify_on)+'</td>' +
+          '<td class="'+(r.is_active?'status-active':'status-paused')+'">'+(r.is_active?'Active':'Paused')+'</td>' +
+          '<td style="color:#555">'+r.created_at+'</td>' +
+          '<td style="display:flex;gap:6px">' +
+            '<button class="btn-sm btn-toggle" onclick="toggleReminder('+r.id+')">'+(r.is_active?'Pause':'Resume')+'</button>' +
+            '<button class="btn-sm btn-danger" onclick="deleteReminder('+r.id+')">Delete</button>' +
+          '</td>' +
+        '</tr>';
+      }).join('') +
+      '</tbody></table></div>';
+  }).catch(function(err){
+    var container = document.getElementById('remindersTable');
+    if (container) container.innerHTML = '<div class="empty-state" style="color:#ff5252;">Failed to load reminders: ' + err.message + '</div>';
+  });
+}
+
+function addReminder() {
+  var state = document.getElementById('rState').value;
+  var mode  = document.getElementById('rMode').value;
+  var src, dst;
+
+  if (mode === 'within') {
+    src = document.getElementById('rSrcWithin').value;
+    dst = document.getElementById('rDstWithin').value;
+  } else if (mode === 'outside') {
+    src = document.getElementById('rSrcCity').value;
+    dst = document.getElementById('rDstCity').value;
+  } else {
+    showToast('Please select a travel mode.', true); return;
+  }
+
+  var notifyOn = document.getElementById('rNotifyOn').value;
+  if (!src || !dst) { showToast('Please select source and destination.', true); return; }
+  if (src === dst)  { showToast('Source and destination cannot be the same.', true); return; }
+  fetch('/api/reminders', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({source:src, destination:dst, notify_on:notifyOn})
+  }).then(function(r){return r.json();}).then(function(d){
+    if (d.success) { showToast('Reminder set! You will receive email alerts.'); loadReminders(); startReminderLivePolling(); }
+    else showToast(d.error||'Failed.', true);
+  });
+}
+
+function quickSetReminder() {
+  if (!_lastRouteData) { showToast('Fetch a route first.', true); return; }
+  fetch('/api/reminders', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({source:_lastRouteData.source, destination:_lastRouteData.destination, notify_on:'any'})
+  }).then(function(r){return r.json();}).then(function(d){
+    if (d.success) { showToast('\uD83D\uDD14 Reminder set for '+_lastRouteData.source+' \u2192 '+_lastRouteData.destination+'!'); loadReminders(); startReminderLivePolling(); }
+    else showToast(d.error||'Failed.', true);
+  });
+}
+
+function deleteReminder(id) {
+  if (!confirm('Delete this reminder?')) return;
+  fetch('/api/reminders/'+id, {method:'DELETE'}).then(function(r){return r.json();}).then(function(d){
+    if (d.success) { showToast('Deleted.'); loadReminders(); }
+  });
+}
+
+function toggleReminder(id) {
+  fetch('/api/reminders/'+id+'/toggle', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
+    if (d.success) { showToast('Updated.'); loadReminders(); }
+  });
+}
+
+// ACTIVITY
+function loadActivity() {
+  fetch('/api/user_activity').then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function(rows){
+    var tbody = document.getElementById('activityBody');
+    if (!Array.isArray(rows) || !rows.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#444;padding:24px">No activity yet. Fetch a route to get started.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(function(r){
+      return '<tr>' +
+        '<td>'+r.source+'</td><td>'+r.destination+'</td><td style="color:#aaa">'+(r.state||'--')+'</td>' +
+        '<td>'+r.distance_km+' km</td><td>'+r.traffic_volume+'</td>' +
+        '<td>'+badgeHtml(r.congestion_level)+'</td>' +
+        '<td style="color:#555">'+r.fetched_at+'</td>' +
+      '</tr>';
+    }).join('');
+  }).catch(function(err){
+    var tbody = document.getElementById('activityBody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#ff5252;padding:24px">Failed to load activity: ' + err.message + '</td></tr>';
+  });
+}
+
+// ===================== AUTO-REFRESH LIVE TRAFFIC =====================
+var autoRefreshTimer   = null;
+var autoRefreshSource  = null;
+var autoRefreshDest    = null;
+var autoRefreshState   = null;
+var REFRESH_INTERVAL   = 90000; // 90 seconds
+
+function startAutoRefresh(src, dst, state) {
+  autoRefreshSource = src;
+  autoRefreshDest   = dst;
+  autoRefreshState  = state;
+  // Show banner
+  document.getElementById('liveBanner').style.display = 'flex';
+  document.getElementById('liveRouteLabel').textContent = src + ' → ' + dst;
+  // Clear any existing timer
+  if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+  // Start polling
+  autoRefreshTimer = setInterval(function(){ silentRefreshRoute(); }, REFRESH_INTERVAL);
+}
+
+function stopAutoRefresh() {
+  if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+  document.getElementById('liveBanner').style.display = 'none';
+  autoRefreshSource = autoRefreshDest = autoRefreshState = null;
+}
+
+function silentRefreshRoute() {
+  if (!autoRefreshSource || !autoRefreshDest) return;
+  fetch('/api/route_live_status', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({source: autoRefreshSource, destination: autoRefreshDest})
+  }).then(function(r){return r.json();}).then(function(d){
+    if (d.error) return;
+    // Update last-updated time
+    document.getElementById('liveLastUpdated').textContent = d.updated_at || new Date().toLocaleTimeString();
+    // Update route cards congestion badges without re-rendering map
+    updateRouteCardsBadges(d);
+    showToast('\uD83D\uDD04 Live update: ' + d.source + ' \u2192 ' + d.destination + ' — ' + d.congestion_level, false);
+  }).catch(function(){});
+}
+
+function updateRouteCardsBadges(d) {
+  // Update the first (best) route card stats if visible
+  var grid = document.getElementById('routesGrid');
+  if (!grid) return;
+  var firstCard = grid.querySelector('.route-card.best-route');
+  if (!firstCard) return;
+  var cColor = congestionColor(d.congestion_level);
+  // Update volume, speed, congestion stat items
+  var stats = firstCard.querySelectorAll('.stat-value');
+  if (stats.length >= 5) {
+    stats[4].textContent = d.traffic_volume + ' veh/hr';  // volume
+    stats[5] && (stats[5].textContent = d.speed_kmh + ' km/h'); // speed
+  }
+  // Flash the card
+  firstCard.classList.remove('updated');
+  void firstCard.offsetWidth; // reflow
+  firstCard.classList.add('updated');
+}
+
+// ===================== REMINDER LIVE STATUS =====================
+var reminderLiveTimer = null;
+
+function startReminderLivePolling() {
+  loadReminderLiveStatus();
+  if (reminderLiveTimer) clearInterval(reminderLiveTimer);
+  reminderLiveTimer = setInterval(loadReminderLiveStatus, REFRESH_INTERVAL);
+}
+
+function stopReminderLivePolling() {
+  if (reminderLiveTimer) { clearInterval(reminderLiveTimer); reminderLiveTimer = null; }
+}
+
+function loadReminderLiveStatus() {
+  fetch('/api/my_reminder_routes').then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function(rows){
+    var section = document.getElementById('reminderLiveSection');
+    var grid    = document.getElementById('reminderLiveGrid');
+    if (!rows || !rows.length) { section.style.display = 'none'; return; }
+    section.style.display = 'block';
+    document.getElementById('reminderLiveUpdated').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+    var colorMap = {Low:'#00e676', Moderate:'#ffea00', High:'#ff9100', Severe:'#ff5252'};
+    var nlMap    = {low:'Low Traffic', heavy:'Heavy Traffic', any:'Any Update'};
+    grid.innerHTML = rows.map(function(r){
+      var hasData = r.congestion_level;
+      var cColor  = hasData ? (colorMap[r.congestion_level] || '#00e5ff') : '#555';
+      var status  = hasData ? r.congestion_level : 'Waiting...';
+      var vol     = hasData ? r.traffic_volume + ' veh/hr' : '--';
+      var spd     = hasData ? r.speed_kmh + ' km/h' : '--';
+      var upd     = r.updated_at || '--';
+      return '<div class="reminder-live-card" id="rlc-'+r.id+'">' +
+        '<div style="font-weight:700;font-size:.9rem;margin-bottom:10px;color:#fff">'+r.source+' &rarr; '+r.destination+'</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">' +
+          '<span class="badge" style="background:'+cColor+'22;color:'+cColor+';border:1px solid '+cColor+'44;font-size:.72rem;font-weight:700;padding:3px 12px;border-radius:20px;">'+status+'</span>' +
+          '<span style="font-size:.72rem;color:#555;">Notify: '+(nlMap[r.notify_on]||r.notify_on)+'</span>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+          '<div style="background:rgba(255,255,255,.04);border-radius:8px;padding:8px 10px;"><div style="font-size:.68rem;color:#555;margin-bottom:2px;">Volume</div><div style="font-size:.85rem;font-weight:600;">'+vol+'</div></div>' +
+          '<div style="background:rgba(255,255,255,.04);border-radius:8px;padding:8px 10px;"><div style="font-size:.68rem;color:#555;margin-bottom:2px;">Speed</div><div style="font-size:.85rem;font-weight:600;">'+spd+'</div></div>' +
+        '</div>' +
+        '<div style="font-size:.7rem;color:#444;margin-top:8px;">Last data: '+upd+'</div>' +
+      '</div>';
+    }).join('');
+  }).catch(function(){});
+}
+
+// Init
+loadStates();
+startReminderLivePolling();
+
+// Profile dropdown
+function toggleProfile(){
+  var d=document.getElementById('profileDropdown');
+  d.style.display=d.style.display==='none'?'block':'none';
+}
+document.addEventListener('click',function(e){
+  var dd=document.getElementById('profileDropdown');
+  if(dd&&!dd.contains(e.target)&&!e.target.closest('button[onclick="toggleProfile()"]')){dd.style.display='none';}
+});
+
+// Share Route
+var _lastRouteData = null;
+function shareRoute(){
+  if(!_lastRouteData){showToast('Fetch a route first.',true);return;}
+  var d=_lastRouteData;
+  var text=d.source+' \u2192 '+d.destination+' | '+d.congestion_level+' | '+d.speed_kmh+' km/h | '+d.distance_km+' km | TrafficIQ';
+  if(navigator.share){
+    navigator.share({title:'Traffic Update',text:text,url:window.location.href}).catch(function(){});
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(function(){showToast('\uD83D\uDCCB Route info copied to clipboard!');});
+  } else {
+    showToast('Share: '+text);
+  }
+}
+
+// Download Report
+function downloadReport(){
+  if(!_lastRouteData){showToast('Fetch a route first.',true);return;}
+  var d=_lastRouteData;
+  var now=new Date().toLocaleString();
+  var lines=[
+    'TRAFFICIQ - ROUTE REPORT',
+    '================================',
+    'Generated: '+now,
+    '',
+    'ROUTE DETAILS',
+    'Source: '+d.source,
+    'Destination: '+d.destination,
+    'State: '+(d.state||'--'),
+    'Distance: '+d.distance_km+' km',
+    '',
+    'TRAFFIC CONDITIONS',
+    'Congestion Level: '+d.congestion_level,
+    'Traffic Volume: '+d.traffic_volume+' vehicles/hr',
+    'Average Speed: '+d.speed_kmh+' km/h',
+    'Free Flow Time: '+d.free_flow_duration_min+' min',
+    'Est. Travel Time: '+d.estimated_duration_min+' min',
+    'Data Source: '+(d.data_source||'--'),
+    'Fetched At: '+d.timestamp,
+    '',
+    'ROUTE ALTERNATIVES'
+  ];
+  if(d.routes){
+    d.routes.forEach(function(rt,i){
+      lines.push('Route '+(i+1)+': '+rt.label+' | '+rt.distance_km+' km | '+rt.congested_min+' min | '+rt.congestion_level);
+      if(rt.vehicle_etas){
+        rt.vehicle_etas.forEach(function(v){
+          lines.push('  '+v.icon+' '+v.name+': '+v.duration_str+' @ '+v.speed_kmh+' km/h');
+        });
+      }
+    });
+  }
+  lines.push('','--- TrafficIQ | Real-time Traffic Intelligence ---');
+  var blob=new Blob([lines.join('\n')],{type:'text/plain'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='traffic_report_'+d.source.replace(/\s/g,'_')+'_to_'+d.destination.replace(/\s/g,'_')+'.txt';
+  a.click();
+  showToast('\uD83D\uDCE5 Report downloaded!');
+}
+
+// Set Reminder from result — switches to reminders tab and uses quick set
+function setReminderFromResult(){
+  if(!_lastRouteData){showToast('Fetch a route first.',true);return;}
+  var btn=document.querySelectorAll('.tab-btn')[2];
+  switchTab('reminders',btn);
+  setTimeout(function(){
+    var qrc=document.getElementById('quickReminderCard');
+    var qrr=document.getElementById('quickReminderRoute');
+    if(qrc&&qrr){qrc.style.display='block';qrr.textContent=_lastRouteData.source+' \u2192 '+_lastRouteData.destination;}
+    showToast('\uD83D\uDCCD Use the Quick Set button to set reminder!');
+  },200);
+}
+
+// Load user quick stats for Safety Tips tab
+function loadUserQuickStats(){
+  fetch('/api/user_activity').then(function(r){return r.json();}).then(function(rows){
+    var el=document.getElementById('userQuickStats');
+    if(!el)return;
+    if(!Array.isArray(rows)||!rows.length){el.innerHTML='<div style="color:#444;font-size:.82rem;grid-column:1/-1;text-align:center;padding:20px;">No activity yet. Fetch a route to see your stats.</div>';return;}
+    var total=rows.length;
+    var levels={Low:0,Moderate:0,High:0,Severe:0};
+    rows.forEach(function(r){if(levels[r.congestion_level]!==undefined)levels[r.congestion_level]++;});
+    var mostCommon=Object.keys(levels).reduce(function(a,b){return levels[a]>levels[b]?a:b;});
+    var colorMap={Low:'#00e676',Moderate:'#ffea00',High:'#ff9100',Severe:'#ff5252'};
+    el.innerHTML=[
+      {label:'Total Fetches',val:total,color:'#00e5ff',icon:'&#x1F4CA;'},
+      {label:'Low Traffic',val:levels.Low,color:'#00e676',icon:'&#x1F7E2;'},
+      {label:'Moderate',val:levels.Moderate,color:'#ffea00',icon:'&#x1F7E1;'},
+      {label:'High/Severe',val:levels.High+levels.Severe,color:'#ff5252',icon:'&#x1F534;'},
+      {label:'Most Common',val:mostCommon,color:colorMap[mostCommon]||'#00e5ff',icon:'&#x1F3AF;'},
+    ].map(function(s){
+      return '<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:16px;text-align:center;">'+
+        '<div style="font-size:1.4rem;margin-bottom:6px;">'+s.icon+'</div>'+
+        '<div style="font-size:1.3rem;font-weight:700;color:'+s.color+';">'+s.val+'</div>'+
+        '<div style="font-size:.72rem;color:#555;margin-top:3px;">'+s.label+'</div>'+
+      '</div>';
+    }).join('');
+  }).catch(function(){});
+}
+</script>
+</body>
+</html>

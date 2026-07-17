@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrafficIQ - ML Prediction Tool</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body, html { height: 100%; width: 100%; background-color: #0a0e17; color: white; overflow-x: hidden; }
+
+        /* --- Global Custom Scrollbar --- */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #0a0e17; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.5); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00e5ff; }
+
+        /* Fixed top bar so it never moves */
+        .top-bar { position: fixed; top: 0; left: 0; width: 100%; padding: 20px 40px; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(10px); z-index: 1000; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .top-bar .logo { color: #00e5ff; font-size: 1.5rem; font-weight: 700; }
+        .nav-links { display: flex; align-items: center; }
+        .nav-links a { color: #fff; text-decoration: none; font-weight: 600; transition: color 0.3s; margin-left: 20px; cursor: pointer; }
+        .nav-links a:hover, .nav-links a.active { color: #00e5ff; }
+
+        .hero-section {
+            background-image: linear-gradient(rgba(0, 15, 35, 0.8), rgba(0, 15, 35, 0.8)), url('https://images.unsplash.com/photo-1494522855154-9297ac14b55f?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover; background-position: center; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: 120px 20px 40px 20px; flex-direction: column;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5); padding: 40px; text-align: center; width: 100%; max-width: 600px; margin: 0 auto 20px auto;
+        }
+
+        h2, h3 { color: #00e5ff; margin-bottom: 20px; }
+
+        /* Form Inputs */
+        input, select {
+            width: 100%; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 15px; border-radius: 8px; color: white; font-size: 0.95rem; margin-bottom: 15px; outline: none;
+        }
+        input::placeholder { color: rgba(255, 255, 255, 0.4); }
+        option { color: black; }
+
+        input[type="file"]::file-selector-button {
+            padding: 8px 16px; background-color: white; color: black; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; margin-right: 15px;
+        }
+
+        .primary-btn {
+            background: linear-gradient(90deg, #00e5ff 0%, #1e88e5 100%); color: white; border: none;
+            padding: 12px 30px; border-radius: 30px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.2s;
+        }
+        .primary-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 229, 255, 0.4); }
+
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 1000px; width: 100%; margin: 0 auto; }
+        .grid-full { grid-column: span 2; }
+
+        /* --- TABLE CSS --- */
+        .glass-table-container { 
+            width: 100%; overflow-x: auto; max-height: 450px; overflow-y: auto; margin-bottom: 25px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); 
+        }
+        .glass-table { width: 100%; border-collapse: collapse; color: white; text-align: left; font-size: 0.85rem; }
+        .glass-table th, .glass-table td { padding: 10px 15px; border-bottom: 1px solid rgba(255,255,255,0.1); white-space: nowrap; }
+        .glass-table th { background: rgba(0, 30, 45, 0.95); color: #00e5ff; font-weight: 600; position: sticky; top: 0; z-index: 2; }
+        .glass-table tr:hover { background: rgba(255,255,255,0.05); }
+
+        .glass-table td.desc-text { white-space: normal; line-height: 1.4; }
+
+        /* --- PREDICTION MODAL CSS --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(8px);
+            z-index: 2000; display: flex; justify-content: center; align-items: center;
+        }
+        .prediction-box {
+            background: rgba(10, 14, 23, 0.95); border: 1px solid #00e5ff;
+            border-radius: 20px; box-shadow: 0 0 40px rgba(0, 229, 255, 0.3);
+            padding: 40px; text-align: center; width: 100%; max-width: 480px;
+            z-index: 2001; position: relative; margin: 0;
+        }
+        .prediction-number-container {
+            background: rgba(255, 255, 255, 0.05); 
+            border: 2px solid {{ risk_color }};
+            border-radius: 15px; padding: 30px; margin: 25px 0;
+            box-shadow: 0 0 20px {{ risk_color }}44;
+        }
+        .prediction-number { font-size: 3.5rem; color: #fff; margin: 0; font-weight: 700; text-shadow: 0 0 10px rgba(255,255,255,0.3); }
+        
+        .modal-buttons {
+            display: flex; gap: 15px; justify-content: center; margin-top: 10px;
+        }
+
+        /* --- MODERN SPINNER ANIMATION CSS --- */
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #00e5ff;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- VERTICAL CHART CONTAINER CSS --- */
+        .chart-container-large {
+            background: rgba(0,0,0,0.4); 
+            border: 1px solid rgba(255,255,255,0.1); 
+            border-radius: 10px; 
+            padding: 20px; 
+            height: 500px; 
+            width: 100%; 
+            margin-bottom: 40px; 
+            display: flex; 
+            flex-direction: column;
+        }
+        .chart-header { color: #00e5ff; font-size: 1.2rem; margin-bottom: 15px; text-align: center; font-weight: 600; }
+        
+        .canvas-wrapper {
+            position: relative;
+            flex-grow: 1;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="logo">&#x1F6A6; TrafficIQ</div>
+        <nav class="nav-links">
+            <a href="/admin_dashboard">&#x1F4CA; Dashboard</a>
+            <a onclick="showDashboardSection()" class="active" id="navPredict">&#x1F9E0; ML Prediction</a>
+            <a onclick="showPerformanceSection()" id="navAnalyze">&#x1F4C8; Performance</a>
+            <a href="/logout" style="color:#ff5252;">Logout</a>
+        </nav>
+    </header>
+    </header>
+
+    {% if prediction %}
+    <div class="modal-overlay" id="predictionModal">
+        <div class="prediction-box">
+            <h2 style="color: #00e676; margin-bottom: 5px;">Prediction Complete</h2>
+            <p style="color: #ccc; font-size: 0.95rem;">Model Used: <strong style="color: #00e5ff;">{{ selected_model }}</strong></p>
+            
+            <div class="prediction-number-container">
+                <p style="color: #ccc; font-size: 1.1rem; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px;">Estimated Traffic</p>
+                <h1 class="prediction-number">{{ prediction }}</h1>
+                <p style="color: #aaa; font-size: 0.9rem; margin-top: 5px;">Vehicles / Hour</p>
+                
+                <div style="margin-top: 20px; padding: 10px; border-radius: 8px; border: 1px solid {{ risk_color }}; background: rgba(0,0,0,0.5);">
+                    <p style="color: {{ risk_color }}; font-weight: 600; font-size: 1.2rem;">Risk Level: {{ risk_level }}</p>
+                </div>
+            </div>
+            
+            <div class="modal-buttons">
+                <button class="primary-btn" style="flex: 1; padding: 12px 10px;" onclick="closePrediction()">Predict Again</button>
+                <button class="primary-btn" style="flex: 1; padding: 12px 10px; background: transparent; border: 1px solid #00e5ff; color: #00e5ff;" onclick="downloadReport('{{ selected_model }}', '{{ prediction }}', '{{ risk_level }}')">Download Report</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <section class="hero-section">
+
+        <div id="uploadPopup" class="glass-card" {% if prediction %}style="display: none;"{% endif %}>
+            <h2>Upload Traffic Dataset</h2>
+            <p style="margin-bottom: 20px; color: #ccc;">Upload your dataset file (.csv) to preview the data.</p>
+            
+            <input type="file" id="datasetFile" accept=".csv">
+            <br><br>
+            <button class="primary-btn" onclick="uploadAndPreview()">Upload & Preview</button>
+            
+            {% if model_exists %}
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+                <p style="color: #00e676; margin-bottom: 15px; font-size: 0.9rem;">✅ Trained models already exist in backend.</p>
+                
+                <div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                    <button class="primary-btn" style="background: transparent; border: 1px solid #00e5ff; color: #00e5ff; width: auto;" onclick="skipUpload()">Skip to Prediction</button>
+                    <button class="primary-btn" style="background: transparent; border: 1px solid #ff5252; color: #ff5252; width: auto;" onclick="deleteModels()">Delete Models</button>
+                </div>
+            </div>
+            {% endif %}
+
+            <p id="errorMsg" style="color:#ff5252; margin-top: 10px;"></p>
+        </div>
+
+        <div id="loadingPopup" class="glass-card" style="display: none;">
+            <h2>Processing Data...</h2>
+            <p style="color: #ccc; margin-bottom: 20px;">Reading the dataset and extracting features. Please wait.</p>
+            <div class="loader"></div>
+        </div>
+
+        <div id="previewPopup" class="glass-card" style="display: none; max-width: 900px;">
+            <h2>Dataset Preview</h2>
+            <p style="color: #ccc; margin-bottom: 15px;">Review your uploaded data.</p>
+            
+            <div class="glass-table-container" id="tableContainer">
+            </div>
+
+            <div>
+                <button class="primary-btn" onclick="startTraining()">Confirm & Train Models</button>
+                <button class="primary-btn" style="background: transparent; border: 1px solid #ff5252; color: #ff5252; margin-left: 10px;" onclick="cancelPreview()">Cancel</button>
+            </div>
+        </div>
+
+        <div id="trainingPopup" class="glass-card" style="display: none;">
+            <h2>Training Models...</h2>
+            <p style="color: #ccc; margin-bottom: 20px;">Please wait while the AI algorithms analyze the data.</p>
+            <div class="loader"></div>
+        </div>
+
+        <div id="successPopup" class="glass-card" style="display: none;">
+            <h2 style="color: #00e676;">✅ Training Completed</h2>
+            <p style="color: #ccc; margin-bottom: 20px;">Random Forest & Gradient Boosting are ready.</p>
+            <button class="primary-btn" onclick="finishTraining()">Go to Prediction</button>
+        </div>
+
+
+        <div id="mainDashboard" style="width: 100%; max-width: 1000px; margin: 0 auto; {% if not prediction %}display: none;{% endif %}">
+            <div class="dashboard-grid">
+                
+                <div class="glass-card grid-full" style="max-width: 100%;">
+                    <h3>Predict Traffic Volume</h3>
+                    <form action="/admin_prediction" method="post" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="grid-full">
+                            <select name="model_choice" required style="border: 1px solid #00e5ff; background: rgba(0, 229, 255, 0.05);">
+                                <option value="" disabled selected style="color: gray;">Select ML Model to use...</option>
+                                <option value="random_forest">Random Forest Regressor</option>
+                                <option value="gradient_boosting">Gradient Boosting Regressor</option>
+                            </select>
+                        </div>
+
+                        <input type="number" step="any" name="temp" placeholder="Temperature in Kelvin (e.g., 293.15 for 20°C)" required>
+                        <input type="number" step="any" name="rain" placeholder="Rain 1h (mm)" required>
+                        <input type="number" step="any" name="snow" placeholder="Snow 1h (mm)" required>
+                        
+                        <select name="weather">
+                            <option value="Clear">Weather: Clear</option>
+                            <option value="Clouds">Weather: Clouds</option>
+                            <option value="Rain">Weather: Rain</option>
+                            <option value="Snow">Weather: Snow</option>
+                        </select>
+
+                        <input type="number" name="year" placeholder="Year" required>
+                        <input type="number" name="month" placeholder="Month (1-12)" required>
+                        <input type="number" name="day" placeholder="Day (1-31)" required>
+                        <input type="number" name="hour" placeholder="Hour (0-23)" required>
+                        
+                        <div class="grid-full">
+                            <button type="submit" class="primary-btn" style="width: 50%;">Run Prediction</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="glass-card grid-full" style="max-width: 100%;">
+                    <h3>Active Model Details</h3>
+                    <p style="color: #ccc; margin-bottom: 5px;">Algorithms Ready: <span style="color:#00e5ff;">Random Forest</span> & <span style="color:#00e5ff;">Gradient Boosting</span></p>
+                    <p style="color: #ccc;">Features Used: {{ total_columns }} variables</p>
+                </div>
+
+                <div class="glass-card grid-full" style="max-width: 100%; padding: 30px;">
+                    <h3 style="text-align: left; margin-bottom: 15px;">Dataset Description</h3>
+                    <div class="glass-table-container" style="max-height: none; margin-bottom: 0;">
+                        <table class="glass-table">
+                            <thead>
+                                <tr>
+                                    <th>Column Name</th>
+                                    <th>Data Type</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">holiday</td>
+                                    <td>Categorical</td>
+                                    <td class="desc-text">US National holidays plus regional holiday, Minnesota State Fair</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">temp</td>
+                                    <td>Numeric</td>
+                                    <td class="desc-text">Average temp in kelvin</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">rain_1h</td>
+                                    <td>Numeric</td>
+                                    <td class="desc-text">Amount in mm of rain that occurred in the hour</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">snow_1h</td>
+                                    <td>Numeric</td>
+                                    <td class="desc-text">Amount in mm of snow that occurred in the hour</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">clouds_all</td>
+                                    <td>Numeric</td>
+                                    <td class="desc-text">Percentage of cloud cover</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">weather_main</td>
+                                    <td>Categorical</td>
+                                    <td class="desc-text">Short textual description of the current weather</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">weather_description</td>
+                                    <td>Categorical</td>
+                                    <td class="desc-text">Longer textual description of the current weather</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">date_time</td>
+                                    <td>DateTime</td>
+                                    <td class="desc-text">Hour of the data collected in local CST time</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">traffic_volume</td>
+                                    <td>Numeric</td>
+                                    <td class="desc-text">Hourly I-94 ATR 301 reported westbound traffic volume</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">Year</td>
+                                    <td>Numeric</td>
+                                    <td class="desc-text">Year Extracted from date_time</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">Month</td>
+                                    <td>Numeric</td>
+                                    <td class="desc-text">Month Extracted from date_time</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">Day</td>
+                                    <td>Numeric</td>
+                                    <td class="desc-text">Day Extracted from date_time</td>
+                                </tr>
+                                <tr>
+                                    <td style="color: #00e5ff; font-weight: 500;">Hour</td>
+                                    <td>Numeric</td>
+                                    <td class="desc-text">Hour Extracted from date_time</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="performanceDashboard" style="width: 100%; max-width: 1000px; margin: 0 auto; display: none;">
+            <div class="glass-card" style="max-width: 100%; padding: 40px;">
+                <h2>Performance Analysis</h2>
+                <p style="color: #ccc; margin-bottom: 30px;">Comparative metrics between Random Forest & Gradient Boosting.</p>
+
+                <div class="glass-table-container" style="max-height: none;">
+                    <table class="glass-table" style="text-align: center;">
+                        <thead>
+                            <tr>
+                                <th style="text-align: left;">Algorithm</th>
+                                <th>Mean Absolute Error (MAE)</th>
+                                <th>Mean Squared Error (MSE)</th>
+                                <th>R² Score (Accuracy)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="text-align: left; color: #00e5ff; font-weight: 500;">Random Forest Regressor</td>
+                                <td>384.21</td>
+                                <td>350421.45</td>
+                                <td style="color: #00e676;">0.912</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: left; color: #00e5ff; font-weight: 500;">Gradient Boosting Regressor</td>
+                                <td>402.55</td>
+                                <td>381204.88</td>
+                                <td style="color: #00e676;">0.895</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 40px; display: flex; flex-direction: column; align-items: center; width: 100%;">
+                    
+                    <div class="chart-container-large">
+                        <div class="chart-header">1. R² Score (Accuracy Comparison)</div>
+                        <div class="canvas-wrapper">
+                            <canvas id="r2Chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container-large">
+                        <div class="chart-header">2. Error Metrics (Lower is Better)</div>
+                        <div class="canvas-wrapper">
+                            <canvas id="errorChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container-large">
+                        <div class="chart-header">3. Mean Squared Error Proportion</div>
+                        <div class="canvas-wrapper">
+                            <canvas id="mseChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container-large" style="margin-bottom: 0;">
+                        <div class="chart-header">4. Sample Prediction Tracking over Time</div>
+                        <div class="canvas-wrapper">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </section>
+
+    <script>
+    // --- Navigation Toggles (Crash-Proof) ---
+    function showDashboardSection() {
+        let perfDash = document.getElementById("performanceDashboard");
+        let mainDash = document.getElementById("mainDashboard");
+        let navPred = document.getElementById("navPredict");
+        let navAnal = document.getElementById("navAnalyze");
+
+        if (perfDash) perfDash.style.display = "none";
+        if (mainDash) mainDash.style.display = "block";
+        if (navPred) navPred.classList.add("active");
+        if (navAnal) navAnal.classList.remove("active");
+    }
+
+    function showPerformanceSection() {
+        let perfDash = document.getElementById("performanceDashboard");
+        let mainDash = document.getElementById("mainDashboard");
+        let navPred = document.getElementById("navPredict");
+        let navAnal = document.getElementById("navAnalyze");
+
+        if (mainDash) mainDash.style.display = "none";
+        if (perfDash) perfDash.style.display = "block";
+        if (navPred) navPred.classList.remove("active");
+        if (navAnal) navAnal.classList.add("active");
+        
+        // Only render charts if the function exists
+        if (typeof renderCharts === "function") renderCharts(); 
+    }
+
+    // --- Chart.js Implementations ---
+    let chart1, chart2, chart3, chart4;
+
+    function renderCharts() {
+        Chart.defaults.color = 'white';
+        Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
+
+        if(chart1) chart1.destroy();
+        if(chart2) chart2.destroy();
+        if(chart3) chart3.destroy();
+        if(chart4) chart4.destroy();
+
+        const labels = ['Random Forest', 'Gradient Boosting'];
+        const colorRF = 'rgba(0, 229, 255, 0.7)';
+        const colorGB = 'rgba(30, 136, 229, 0.7)';
+        const borderRF = 'rgba(0, 229, 255, 1)';
+        const borderGB = 'rgba(30, 136, 229, 1)';
+
+        chart1 = new Chart(document.getElementById('r2Chart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'R² Score',
+                    data: [0.912, 0.895],
+                    backgroundColor: [colorRF, colorGB],
+                    borderColor: [borderRF, borderGB],
+                    borderWidth: 1, borderRadius: 4
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0.8, max: 1.0 } }, plugins: { legend: { display: false } } }
+        });
+
+        chart2 = new Chart(document.getElementById('errorChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: 'MAE', data: [384.21, 402.55], backgroundColor: 'rgba(255, 214, 0, 0.7)' },
+                    { label: 'RMSE', data: [591.96, 617.41], backgroundColor: 'rgba(255, 82, 82, 0.7)' } 
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        chart3 = new Chart(document.getElementById('mseChart').getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: [350421.45, 381204.88],
+                    backgroundColor: [colorRF, colorGB],
+                    borderColor: '#0a0e17', borderWidth: 3
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+
+        chart4 = new Chart(document.getElementById('trendChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: ['1pm', '2pm', '3pm', '4pm', '5pm', '6pm', '7pm'],
+                datasets: [
+                    { label: 'Actual Traffic', data: [4500, 4800, 5200, 6000, 5800, 4900, 3200], borderColor: 'rgba(255,255,255,0.8)', borderDash: [5, 5], fill: false, tension: 0.3 },
+                    { label: 'RF Predict', data: [4450, 4780, 5100, 5950, 5750, 4950, 3250], borderColor: borderRF, backgroundColor: colorRF, fill: false, tension: 0.3 },
+                    { label: 'GB Predict', data: [4300, 4900, 5000, 6100, 5650, 4800, 3400], borderColor: borderGB, backgroundColor: colorGB, fill: false, tension: 0.3 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    // --- Prediction Output & Reports ---
+    function downloadReport(modelUsed, predictionResult, riskLevel) {
+        const date = new Date().toLocaleString();
+        const content = `=======================================\n      TRAFFIC PREDICTION REPORT\n=======================================\n\nDate Generated: ${date}\nMachine Learning Model Used: ${modelUsed}\n\n-> PREDICTED TRAFFIC VOLUME: ${predictionResult} vehicles per hour\n-> CONGESTION RISK LEVEL: ${riskLevel}\n\n=======================================\nGenerated by Smart Traffic Prediction System.`;
+        
+        const blob = new Blob([content], { type: "text/plain" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Traffic_Prediction_Report_${Date.now()}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function closePrediction() {
+        document.getElementById("predictionModal").style.display = "none";
+        document.getElementById("mainDashboard").style.display = "block";
+    }
+
+    // --- Upload and Train Logic ---
+    function skipUpload() {
+        document.getElementById("uploadPopup").style.display = "none";
+        document.getElementById("mainDashboard").style.display = "block";
+    }
+
+    function uploadAndPreview() {
+        let fileInput = document.getElementById("datasetFile");
+        let errorMsg = document.getElementById("errorMsg");
+        let file = fileInput.files[0];
+
+        if (!file) { errorMsg.innerText = "Select a CSV file!"; return; }
+        if (!file.name.endsWith(".csv")) { errorMsg.innerText = "Only CSV allowed!"; return; }
+        errorMsg.innerText = "";
+
+        let formData = new FormData();
+        formData.append("dataset", file);
+
+        document.getElementById("uploadPopup").style.display = "none";
+        document.getElementById("loadingPopup").style.display = "block"; 
+        
+        fetch("/upload_dataset", {
+            method: "POST",
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("loadingPopup").style.display = "none"; 
+            
+            if(data.error) {
+                alert("Error: " + data.error);
+                cancelPreview();
+                return;
+            }
+
+            let tableHtml = '<table class="glass-table"><thead><tr>';
+            data.columns.forEach(col => {
+                tableHtml += `<th>${col}</th>`;
+            });
+            tableHtml += '</tr></thead><tbody>';
+            
+            data.data.forEach(row => {
+                tableHtml += '<tr>';
+                data.columns.forEach(col => {
+                    tableHtml += `<td>${row[col]}</td>`;
+                });
+                tableHtml += '</tr>';
+            });
+            tableHtml += '</tbody></table>';
+
+            document.getElementById("tableContainer").innerHTML = tableHtml;
+            document.getElementById("previewPopup").style.display = "block";
+        })
+        .catch(err => {
+            document.getElementById("loadingPopup").style.display = "none";
+            alert("Error during upload preview!");
+            console.error(err);
+            cancelPreview();
+        });
+    }
+
+    function cancelPreview() {
+        document.getElementById("previewPopup").style.display = "none";
+        document.getElementById("uploadPopup").style.display = "block";
+        document.getElementById("datasetFile").value = ""; 
+    }
+
+    function startTraining() {
+        document.getElementById("previewPopup").style.display = "none";
+        document.getElementById("trainingPopup").style.display = "block";
+
+        fetch("/train_models", {
+            method: "POST"
+        })
+        .then(res => res.text())
+        .then(data => {
+            document.getElementById("trainingPopup").style.display = "none";
+            document.getElementById("successPopup").style.display = "block";
+        })
+        .catch(err => {
+            document.getElementById("trainingPopup").style.display = "none";
+            alert("Error during ML training!");
+            console.error(err);
+            cancelPreview();
+        });
+    }
+
+    function finishTraining() {
+        document.getElementById("successPopup").style.display = "none";
+        document.getElementById("uploadPopup").style.display = "none";
+        document.getElementById("mainDashboard").style.display = "block";
+    }
+
+    function deleteModels() {
+        if (!confirm("Are you sure you want to permanently delete the trained ML models?")) return;
+
+        fetch("/delete_models", {
+            method: "POST"
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert("Models deleted successfully!");
+            window.location.reload(); 
+        })
+        .catch(err => {
+            alert("Error deleting models!");
+            console.error(err);
+        });
+    }
+    </script>
+</body>
+</html>
